@@ -87,7 +87,14 @@ async function ensureNetwork(a: AdenaApi): Promise<void> {
     sw = await a.SwitchNetwork(config.chainId);
   }
   if (sw.status !== "success" && sw.type !== "REDUNDANT_CHANGE_REQUEST") {
-    throw new WalletError("wrong_network", `Switch your wallet to ${config.chainName} (${config.chainId}).`);
+    // Some wallet versions report a failed switch even after switching: trust the network itself.
+    const after = await a.GetNetwork().catch(() => null);
+    if (after?.status === "success" && after.data?.chainId === config.chainId) return;
+    const why = sw.message ? ` Adena said: ${sw.message}` : "";
+    throw new WalletError(
+      "wrong_network",
+      `Switch Adena to ${config.chainName} (chain id ${config.chainId}, RPC ${config.rpcUrl}), then connect again.${why}`,
+    );
   }
 }
 
