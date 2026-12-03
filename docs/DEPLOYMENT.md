@@ -3,9 +3,8 @@
 There are two parts: the gno packages go to the Onyx testnet (`onyx-1`), and
 the web app goes to Vercel.
 
-> Status: the deploy script has been run successfully against a local gnodev
-> chain only. Nothing in this repository has been deployed to Onyx yet. Fill
-> in `docs/SUBMISSION.md` with real tx hashes once it is.
+> Status: deployed to onyx-1 under `g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva` with this script, and smoke-tested
+> (see `docs/SUBMISSION.md`). The Vercel step is still yours.
 
 ## Onyx facts this relies on
 

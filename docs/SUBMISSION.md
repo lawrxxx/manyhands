@@ -42,23 +42,36 @@ and an 18-step browser journey on a local chain.
 
 - Repository: _(add once public)_
 - App: _(add once deployed to Vercel)_
-- Realms on Onyx: _(add once deployed)_
+- Realms on Onyx: https://onyx.testnets.gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/registry
 
 ## Transaction references (Onyx)
 
-_Not deployed yet._ After running `scripts/deploy-onyx.sh` and the smoke test
-in `docs/DEPLOYMENT.md`, fill in the table with real hashes:
+Deployed on `onyx-1` under namespace `g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva`:
+
+- `gno.land/p/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/flow`
+- [`gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/registry`](https://onyx.testnets.gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/registry)
+- [`gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/verification`](https://onyx.testnets.gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/verification)
+- [`gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/completion`](https://onyx.testnets.gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/completion)
 
 | step | realm | tx hash | block |
 | --- | --- | --- | --- |
-| addpkg flow | p/flow | | |
-| addpkg registry | A | | |
-| addpkg verification | B | | |
-| addpkg completion | C | | |
-| create workflow | A | | |
-| complete before approval (refused) | C | n/a: refused in simulation | |
-| approve | B → A | | |
-| complete | C → A | | |
+| addpkg flow | p/flow | [`kOv5faJ2R7…`](https://rpc.onyx.testnets.gno.land/tx?hash=%22kOv5faJ2R7JrybTMJpOkFAynuuAvcZEVEDkATq8LidM%3D%22) | 1592558 |
+| addpkg registry | A | [`LyL3OkljqX…`](https://rpc.onyx.testnets.gno.land/tx?hash=%22LyL3OkljqX%2FfdXQPczfG6Lo4YkAelCvxjCoLlBjqLBo%3D%22) | 1592561 |
+| addpkg verification | B | [`n0km2bb5D2…`](https://rpc.onyx.testnets.gno.land/tx?hash=%22n0km2bb5D2y90%2BKJpZflg007aS36pacxtxssGAU18VQ%3D%22) | 1592575 |
+| addpkg completion | C | [`gxAan2inmh…`](https://rpc.onyx.testnets.gno.land/tx?hash=%22gxAan2inmhtKV9ex3QtTpGN8cFW4XDaJEg5VhfpIYW4%3D%22) | 1592584 |
+| create workflow 1 | A | [`FYENOTr7kZ…`](https://rpc.onyx.testnets.gno.land/tx?hash=%22FYENOTr7kZ8R9g9a1OD%2BnYesQrPGnXcOTpzd5cHWCrU%3D%22) | 1592599 |
+| approve workflow 1 | B → A | [`em1GnCoDU6…`](https://rpc.onyx.testnets.gno.land/tx?hash=%22em1GnCoDU6B1yLn%2BaLjMh8pNHISN9H608kyU7AocmZs%3D%22) | 1592600 |
+| complete workflow 1 | C → A | [`SHunc9hP0t…`](https://rpc.onyx.testnets.gno.land/tx?hash=%22SHunc9hP0tocVEbbNk7JcPrdZQ5B%2FdmOtYt2F36FAiE%3D%22) | 1592601 |
+
+Refused on onyx-1, as intended. These were refused in simulation, so there is
+no tx hash:
+
+- complete workflow 1 before approval → `workflow 1 has not been approved by the verification realm`
+- complete workflow 1 a second time → `workflow 1 is already completed`
+- a user calling `registry.RecordVerification` directly → `unauthorized: only gno.land/r/…/manyhands/verification may call this`
+
+The smoke test used one account as both creator and verifier. Separate
+accounts are covered by the e2e journey on a local chain.
 
 ## Demo video storyboard (about 2.5 minutes)
 

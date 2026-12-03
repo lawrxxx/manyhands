@@ -53,7 +53,7 @@ docs/                  architecture, security, development, deployment, submissi
 | Realms and cross-realm calls | done; tested with filetests and on a real node |
 | Web app (Adena, live chain reads, tx refs) | done; 18-step e2e passes on local gnodev |
 | Deploy script | done; tested against local gnodev |
-| **Onyx deployment** | **not yet deployed**: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) |
+| Onyx deployment | deployed under `g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva`; smoke-tested with real txs. Hashes in [docs/SUBMISSION.md](docs/SUBMISSION.md) |
 | Vercel | not yet deployed |
 
 ## Run it
@@ -75,6 +75,11 @@ Local chain and app: see [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 Deploy to Onyx and Vercel: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Screenshots
+
+Live on onyx-1: [registry on gnoweb](https://onyx.testnets.gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/registry)
+
+![Workflow 1 completed on onyx-1](docs/screenshots/10-onyx-completed.png)
+
 
 From the e2e run against a local gnodev chain (`chain-id dev`); the data is
 real local transactions, not Onyx.
