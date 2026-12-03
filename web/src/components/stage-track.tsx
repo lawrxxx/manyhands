@@ -1,71 +1,92 @@
 import type { Status } from "@/lib/manyhands";
 import { cx } from "./ui";
 
-type StageState = "done" | "current" | "waiting" | "failed" | "blocked";
+type StepState = "done" | "current" | "upcoming" | "stopped";
 
-export const STAGES = [
-  { key: "registry", letter: "A", name: "Registry", verb: "Fund", owns: "Records the milestone, holds the grant in escrow and owns its status." },
-  { key: "verification", letter: "B", name: "Verification", verb: "Review", owns: "Lets the assigned reviewer approve or reject. A rejection refunds the funder." },
-  { key: "completion", letter: "C", name: "Completion", verb: "Pay out", owns: "Lets the grantee claim an approved milestone, exactly once." },
-] as const;
+type Step = { title: string; detail: string; state: StepState; extra?: React.ReactNode };
 
-export function stageStates(status: Status): [StageState, StageState, StageState] {
-  switch (status) {
-    case "awaiting_verification":
-      return ["done", "current", "waiting"];
-    case "approved":
-      return ["done", "done", "current"];
-    case "rejected":
-      return ["done", "failed", "blocked"];
-    case "completed":
-      return ["done", "done", "done"];
+/**
+ * The milestone's life in plain steps, derived only from on-chain status:
+ * funded → under review → approved, payment ready → paid,
+ * or funded → rejected → refunded.
+ */
+export function timelineSteps(status: Status): Step[] {
+  if (status === "rejected") {
+    return [
+      { title: "Funded", detail: "The grant was deposited and held safely.", state: "done" },
+      { title: "Rejected by the reviewer", detail: "The reviewer did not approve the work.", state: "stopped" },
+      { title: "Refunded to the funder", detail: "The full grant went back to the funder automatically.", state: "done" },
+    ];
   }
+  const order: Status[] = ["awaiting_verification", "approved", "completed"];
+  const at = order.indexOf(status);
+  const st = (i: number): StepState => (i < at ? "done" : i === at ? "current" : "upcoming");
+  return [
+    { title: "Funded", detail: "The grant is deposited and held safely until it is released.", state: "done" },
+    {
+      title: at > 0 ? "Work approved" : "Waiting for review",
+      detail: at > 0 ? "The reviewer approved the work." : "The reviewer checks the work, then approves or rejects it.",
+      state: st(0) === "current" ? "current" : "done",
+    },
+    {
+      title: "Payment ready",
+      detail: "Once approved, the grantee can claim the payment.",
+      state: st(1),
+    },
+    {
+      title: "Paid",
+      detail: status === "completed" ? "The grantee received the payment." : "The payment is sent to the grantee.",
+      state: status === "completed" ? "done" : "upcoming",
+    },
+  ];
 }
 
-const STATE_LABEL: Record<StageState, string> = {
-  done: "Done",
-  current: "In progress",
-  waiting: "Waiting",
-  failed: "Rejected",
-  blocked: "Refunded",
+const DOT: Record<StepState, string> = {
+  done: "border-emerald bg-emerald text-white",
+  current: "border-forest bg-lime text-forest",
+  upcoming: "border-line-strong bg-card text-muted",
+  stopped: "border-plum bg-plum text-white",
 };
 
-const MARK: Record<StageState, string> = {
-  done: "border-ink bg-ink text-paper",
-  current: "border-ink bg-card text-ink",
-  waiting: "border-line-strong bg-card text-muted",
-  failed: "border-bad bg-bad-bg text-bad",
-  blocked: "border-line-strong bg-paper text-muted",
-};
-
-/** The three realms as separate stages: fund → review → pay out. */
-export function StageTrack({ status, compact }: { status: Status; compact?: boolean }) {
-  const states = stageStates(status);
+/** Vertical timeline; readable on a phone, no horizontal layout needed. */
+export function Timeline({ status }: { status: Status }) {
+  const steps = timelineSteps(status);
   return (
-    <ol className={cx("grid gap-3", compact ? "grid-cols-3" : "md:grid-cols-3")} aria-label="Milestone stages">
-      {STAGES.map((s, i) => {
-        const st = states[i];
-        return (
-          <li key={s.key} className="relative flex items-start gap-3">
+    <ol className="relative" aria-label="Milestone progress">
+      {steps.map((s, i) => (
+        <li key={s.title} className="relative flex gap-4 pb-7 last:pb-0">
+          {i < steps.length - 1 && (
             <span
               className={cx(
-                "flex size-8 shrink-0 items-center justify-center rounded-full border font-mono text-xs transition-colors",
-                MARK[st],
+                "absolute top-8 bottom-0 left-[15px] w-0.5",
+                s.state === "done" ? "bg-emerald" : "bg-line-strong",
               )}
               aria-hidden
-            >
-              {st === "done" ? "✓" : st === "failed" ? "×" : s.letter}
+            />
+          )}
+          <span
+            className={cx(
+              "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold",
+              DOT[s.state],
+            )}
+            aria-hidden
+          >
+            {s.state === "done" ? "✓" : s.state === "stopped" ? "×" : i + 1}
+          </span>
+          <div className="min-w-0 pt-1">
+            <p className={cx("font-medium", s.state === "upcoming" ? "text-muted" : "text-forest")}>
+              {s.title}
+              {s.state === "current" && (
+                <span className="ml-2 rounded-full bg-lime px-2 py-0.5 text-[11px] font-semibold text-forest">now</span>
+              )}
+            </p>
+            <p className="mt-0.5 text-sm text-ink-soft">{s.detail}</p>
+            <span className="sr-only">
+              {s.state === "done" ? "complete" : s.state === "current" ? "current step" : s.state === "stopped" ? "stopped" : "not yet"}
             </span>
-            <div className="min-w-0">
-              <p className="text-sm font-medium">
-                {s.verb}
-                {!compact && <span className="font-normal text-muted"> · realm {s.letter}</span>}
-              </p>
-              <p className={cx("text-xs", st === "failed" ? "text-bad" : "text-muted")}>{STATE_LABEL[st]}</p>
-            </div>
-          </li>
-        );
-      })}
+          </div>
+        </li>
+      ))}
     </ol>
   );
 }

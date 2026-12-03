@@ -34,13 +34,30 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(SHOTS, `${name}.png`), fullPage: true });
 }
 
-/** Fills in and submits the fund form. Expects to be on /create, connected. */
+/** Walks the 3-step fund form up to the confirm step. Expects /create, connected. */
 async function fund(page, { title, description = "", grantee, amount, reviewer }) {
-  await page.getByLabel("Milestone", { exact: true }).fill(title);
-  if (description) await page.getByLabel(/Short description/).fill(description);
+  await page.getByLabel("Milestone title").fill(title);
+  if (description) await page.getByLabel(/What needs to be delivered/).fill(description);
+  await page.getByLabel("Grant amount").fill(amount);
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("Grantee", { exact: true }).fill(grantee);
-  await page.getByLabel("Grant", { exact: true }).fill(amount);
   await page.getByLabel("Reviewer address").fill(reviewer);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByText("You deposit", { exact: true }).waitFor();
+}
+
+/** Ticks the confirmation and deposits. */
+async function deposit(page) {
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Deposit and create grant" }).click();
+  await page.waitForURL(/\/workflows\/\d+$/, { timeout: 60_000 });
+}
+
+/** Opens the developer details and sends a forbidden call. */
+async function sendForbidden(page) {
+  const dev = page.locator("details", { hasText: "Developer details" });
+  if (!(await dev.getAttribute("open"))) await dev.locator("summary").click();
+  await dev.getByRole("button", { name: "Send it anyway" }).click();
 }
 
 (async () => {
@@ -58,8 +75,11 @@ async function fund(page, { title, description = "", grantee, amount, reviewer }
 
   // Landing page reads live counts from the registry realm.
   await page.goto(APP);
-  await page.getByText("on-chain", { exact: true }).waitFor();
-  ok(await page.getByRole("heading", { name: /Independent realms/ }).isVisible(), "landing page renders with live data");
+  await page.getByText("live", { exact: true }).waitFor();
+  ok(
+    await page.getByRole("heading", { name: "Fund the work. Verify the progress. Release the payment." }).isVisible(),
+    "landing page renders with live data",
+  );
   await shot(page, "01-landing");
 
   // Connect as the funder.
@@ -70,8 +90,8 @@ async function fund(page, { title, description = "", grantee, amount, reviewer }
 
   // Fund a 5 GNOT milestone for the grantee, reviewed by the reviewer.
   await page.goto(`${APP}/create`);
-  await page.getByRole("button", { name: "Lock grant" }).click();
-  ok(await page.getByText("At least 3 characters.").isVisible(), "client-side hints show for an empty form");
+  await page.getByRole("button", { name: "Continue" }).click();
+  ok(await page.getByText("At least 3 characters.").isVisible(), "client-side hints show for an empty step");
   await fund(page, {
     title: "Milestone 1: testnet launch",
     description: "Deploy the indexer to testnet and publish the setup guide.",
@@ -79,79 +99,81 @@ async function fund(page, { title, description = "", grantee, amount, reviewer }
     amount: "5",
     reviewer,
   });
+  ok(await page.getByText("5 GNOT", { exact: true }).first().isVisible(), "confirm step shows the amount before paying");
+  await page.getByRole("button", { name: "Deposit and create grant" }).click();
+  ok(await page.getByText("Please confirm before depositing.").isVisible(), "deposit needs an explicit confirmation");
   await shot(page, "02-create");
-  await page.getByRole("button", { name: "Lock 5 GNOT" }).click();
-  await page.waitForURL(/\/workflows\/\d+$/, { timeout: 60_000 });
+  await deposit(page);
   const id = Number(page.url().split("/").pop());
   await page.getByRole("heading", { name: "Milestone 1: testnet launch" }).waitFor();
   ok((await page.getByText("Awaiting review").count()) > 0, `milestone ${id} funded on-chain, awaiting review`);
-  ok(await page.getByText("held in escrow by realm A").isVisible(), "the 5 GNOT grant is shown held in escrow by realm A");
-
-  // Realm C refuses to pay out before approval (sent anyway, rejected by the realm).
-  const completion = page.locator("div", { has: page.getByRole("heading", { name: "Completion" }) }).last();
-  await completion.getByRole("button", { name: "Send it anyway" }).click();
-  await completion.getByText("Rejected by the realm").waitFor({ timeout: 60_000 });
+  ok(await page.getByText("Held safely", { exact: true }).isVisible(), "the 5 GNOT grant is shown held safely");
   ok(
-    await completion.getByText(/has not been approved by the verification realm/).isVisible(),
-    "paying out before approval is rejected by realm C with its own message",
+    (await page.getByRole("button", { name: /Approve work|Claim/ }).count()) === 0,
+    "the funder is offered no review or claim action",
   );
-  await page.getByText(/^[A-Za-z0-9+/]{8}…/).first().waitFor({ timeout: 30_000 });
-  await shot(page, "03-rejected-before-approval");
+  await page.getByText("Waiting for the reviewer", { exact: true }).waitFor();
 
-  // The funder is not the reviewer: realm B refuses.
-  const verification = page.locator("div", { has: page.getByRole("heading", { name: "Verification" }) }).last();
-  await verification.getByRole("button", { name: "Send it anyway" }).click();
-  await verification.getByText(/unauthorized: only the assigned reviewer/).waitFor({ timeout: 60_000 });
-  ok(true, "a non-reviewer's approval is rejected by realm B");
+  // The funder is not the reviewer: realm B refuses (testing aid in developer details).
+  await sendForbidden(page);
+  await page.getByText("The network refused this action").waitFor({ timeout: 60_000 });
+  ok(
+    await page.getByText("This action is only available to the assigned reviewer.").isVisible(),
+    "a non-reviewer's approval is refused by realm B, explained in plain language",
+  );
+  await page.getByText(/unauthorized: only the assigned reviewer/).waitFor({ state: "attached" });
+  await shot(page, "03-rejected-before-approval");
 
   // Wallet rejection is reported as such.
   wallet.use("mh-verifier");
   await page.reload();
   wallet.reject = true;
-  const verification2 = page.locator("div", { has: page.getByRole("heading", { name: "Verification" }) }).last();
-  await verification2.getByRole("button", { name: "Approve" }).click();
-  await verification2.getByText("Request declined").waitFor();
-  ok(true, "declining in the wallet shows 'Request declined' and nothing is sent");
+  await page.getByRole("button", { name: "Approve work" }).click();
+  await page.getByRole("button", { name: "Yes, approve" }).click();
+  await page.getByText("You cancelled the request in your wallet").waitFor();
+  ok(true, "declining in the wallet is reported and nothing is sent");
 
   // The reviewer approves through realm B.
-  await verification2.getByLabel(/Note/).fill("Indexer is live and the guide works.");
-  await verification2.getByRole("button", { name: "Approve" }).click();
-  await page.getByText("Approved by the assigned reviewer.").waitFor({ timeout: 60_000 });
-  await page.getByText("“Indexer is live and the guide works.”").waitFor();
-  ok(true, "reviewer approves; realm B records it and realm A moves the status");
+  await page.getByLabel(/Note to the funder/).fill("Indexer is live and the guide works.");
+  await page.getByRole("button", { name: "Approve work" }).click();
+  await page.getByRole("button", { name: "Yes, approve" }).click();
+  await page.getByText(/Confirmed\. Work approved/).waitFor({ timeout: 60_000 });
+  await page.getByText("Approved — waiting for the grantee to claim").waitFor({ timeout: 30_000 });
+  await page.getByText("Reviewer's note: “Indexer is live and the guide works.”").waitFor();
+  ok(true, "reviewer approves only after confirming; success shown after the chain confirms");
   await shot(page, "04-approved");
 
   // The funder cannot claim the grant: realm C refuses anyone but the grantee.
   wallet.use("mh-creator");
   await page.reload();
-  const completion2 = page.locator("div", { has: page.getByRole("heading", { name: "Completion" }) }).last();
-  await completion2.getByRole("button", { name: "Send it anyway" }).click();
-  await completion2.getByText(/only the grantee can complete this milestone/).waitFor({ timeout: 60_000 });
-  ok(true, "the funder trying to claim is rejected by realm C");
+  ok((await page.getByRole("button", { name: /^Claim/ }).count()) === 0, "the funder is not offered the claim");
+  await sendForbidden(page);
+  await page.getByText("Only the grantee named on this milestone can claim the payment.").waitFor({ timeout: 60_000 });
+  ok(true, "the funder trying to claim is refused by realm C");
 
   // The grantee claims through realm C; realm A pays them.
   wallet.use("mh-outsider");
   await page.reload();
   await page.getByRole("button", { name: "Claim 5 GNOT" }).click();
-  await page.getByText("Paid out. This cannot happen twice.").waitFor({ timeout: 60_000 });
-  await page.getByText("paid to the grantee").waitFor();
+  await page.getByText("has been paid to your wallet").waitFor({ timeout: 60_000 });
+  await page.getByText("Paid to the grantee", { exact: true }).waitFor();
   ok((await page.getByText("Paid out", { exact: true }).count()) > 0, "grantee claims; status is paid out on-chain");
-  await page.waitForFunction(() => document.querySelectorAll('a[href*="/tx?hash="]').length >= 3, null, { timeout: 30_000 });
-  ok(true, "all three stages link to their transaction hash");
+  await page.waitForFunction(() => document.querySelectorAll('a[href*="/tx?hash="]').length >= 4, null, { timeout: 30_000 });
+  ok(true, "funding, review and payment each have a payment reference");
   await shot(page, "05-completed");
 
   // A second milestone, rejected by the reviewer: the funder is refunded.
   wallet.use("mh-creator");
   await page.goto(`${APP}/create`);
   await fund(page, { title: "Milestone 2: security audit", grantee, amount: "2", reviewer });
-  await page.getByRole("button", { name: "Lock 2 GNOT" }).click();
-  await page.waitForURL(/\/workflows\/\d+$/, { timeout: 60_000 });
+  await deposit(page);
   wallet.use("mh-verifier");
   await page.reload();
-  await page.getByLabel(/Note/).fill("Audit report is missing.");
-  await page.getByRole("button", { name: "Reject" }).click();
-  await page.getByText("Rejected by the assigned reviewer.").waitFor({ timeout: 60_000 });
-  await page.getByText("refunded to the funder").first().waitFor();
+  await page.getByLabel(/Note to the funder/).fill("Audit report is missing.");
+  await page.getByRole("button", { name: "Reject work" }).click();
+  await page.getByRole("button", { name: "Yes, reject and refund" }).click();
+  await page.getByText("Rejected and refunded").waitFor({ timeout: 60_000 });
+  await page.getByText("Refunded to the funder").first().waitFor();
   ok(true, "reviewer rejects a second milestone and the funder is refunded");
 
   // A third one left pending, for the queues.
@@ -164,8 +186,7 @@ async function fund(page, { title, description = "", grantee, amount, reviewer }
     amount: "8",
     reviewer,
   });
-  await page.getByRole("button", { name: "Lock 8 GNOT" }).click();
-  await page.waitForURL(/\/workflows\/\d+$/, { timeout: 60_000 });
+  await deposit(page);
 
   // Review queue as the reviewer.
   wallet.use("mh-verifier");
@@ -177,7 +198,11 @@ async function fund(page, { title, description = "", grantee, amount, reviewer }
   // Dashboard and activity reflect chain state, including the escrow.
   await page.goto(`${APP}/dashboard`);
   await page.getByText("Milestone 1: testnet launch").first().waitFor();
-  await page.getByText(/Every escrowed grant is backed/).waitFor({ timeout: 30_000 });
+  await page.getByText(/Fully backed/).waitFor({ timeout: 30_000 });
+  ok(
+    (await page.getByText("15 GNOT").count()) > 0 && (await page.getByText("8 GNOT").count()) > 0,
+    "dashboard separates deposited (15), still held (8), paid out and refunded",
+  );
   await page.waitForFunction(() => document.querySelectorAll('a[href*="/tx?hash="]').length >= 3, null, { timeout: 30_000 });
   ok(true, "dashboard shows milestones, a fully backed escrow and activity with tx references");
   await shot(page, "07-dashboard");

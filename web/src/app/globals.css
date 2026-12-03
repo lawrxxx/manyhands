@@ -1,23 +1,33 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #f6f4ef;
-  --color-card: #fffdf9;
-  --color-ink: #161513;
-  --color-ink-soft: #3b3934;
-  --color-muted: #6f6b63;
-  --color-line: #e2ddd2;
-  --color-line-strong: #cfc8b9;
-  --color-accent: #23395b;
+  /* equinox palette */
+  --color-forest: #0a3d2e;
+  --color-forest-soft: #145040;
+  --color-emerald: #12b76a;
+  --color-lime: #d9ff6a;
+  --color-butter: #fff8d5;
+  --color-orange: #ff9f6b;
+  --color-plum: #6d2e5a;
 
-  --color-wait: #8a5a00;
-  --color-wait-bg: #f6ecd5;
-  --color-ok: #2c6440;
-  --color-ok-bg: #e3eee2;
-  --color-bad: #9a2b2b;
-  --color-bad-bg: #f5e2df;
-  --color-done: #161513;
-  --color-done-bg: #e7e4dc;
+  /* semantic roles */
+  --color-paper: #fbf7ea; /* warm cream page */
+  --color-card: #fffdf6;
+  --color-ink: #0f2a22;
+  --color-ink-soft: #33473f;
+  --color-muted: #5f6f67;
+  --color-line: #e6e0cb;
+  --color-line-strong: #cfc7aa;
+  --color-accent: #0a3d2e;
+
+  --color-wait: #8a4b14;
+  --color-wait-bg: #ffe9d9;
+  --color-ok: #0b7a46;
+  --color-ok-bg: #e2f6e9;
+  --color-bad: #a3263a;
+  --color-bad-bg: #fbe4e6;
+  --color-done: #0a3d2e;
+  --color-done-bg: #eaf7b8;
 
   --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -35,11 +45,11 @@ body {
 }
 
 ::selection {
-  background: #23395b22;
+  background: #d9ff6a;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-emerald);
   outline-offset: 2px;
 }
 
@@ -62,4 +72,21 @@ body {
     animation: none !important;
     transition: none !important;
   }
+}
+
+html,
+body {
+  overflow-x: hidden;
+}
+
+/* the one expressive gradient: equinox band, used on the landing hero only */
+.equinox {
+  background:
+    radial-gradient(120% 90% at 100% 0%, #ff9f6b 0%, transparent 45%),
+    radial-gradient(90% 80% at 0% 100%, #6d2e5a 0%, transparent 55%),
+    linear-gradient(160deg, #12b76a 0%, #0a3d2e 55%);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }

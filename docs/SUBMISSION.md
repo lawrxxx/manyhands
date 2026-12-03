@@ -40,7 +40,7 @@ claiming before approval or as the wrong person, to watch the realm refuse it.
 
 **Tests:** gno unit tests and filetests; an integration test on a real
 in-memory node that checks escrow against actual bank balances, a deployed
-attacker realm and an atomicity check; and a 20-step browser journey with
+attacker realm and an atomicity check; and a 24-step browser journey with
 three accounts on a local chain.
 
 ## Links

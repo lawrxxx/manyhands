@@ -113,13 +113,13 @@ export const STATUS_LABEL: Record<Status, string> = {
   awaiting_verification: "Awaiting review",
   approved: "Approved",
   rejected: "Rejected",
-  completed: "Paid out",
+  completed: "Paid",
 };
 
 export const ACTIVITY_LABEL: Record<ActivityKind, string> = {
   created: "Funded",
   approved: "Approved",
-  rejected: "Rejected, refunded",
+  rejected: "Rejected · refunded",
   completed: "Paid out",
 };
 

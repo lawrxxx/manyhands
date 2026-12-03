@@ -37,7 +37,7 @@ export function StatusBadge({ status }: { status: Status }) {
 }
 
 export function Card({ className, ...props }: ComponentProps<"div">) {
-  return <div className={cx("rounded-lg border border-line bg-card", className)} {...props} />;
+  return <div className={cx("rounded-2xl border border-line bg-card", className)} {...props} />;
 }
 
 export function Eyebrow({ children, className }: { children: React.ReactNode; className?: string }) {
@@ -58,10 +58,10 @@ export function PageHeader({
   actions?: React.ReactNode;
 }) {
   return (
-    <header className="mb-10 flex flex-col gap-6 border-b border-line pb-8 md:flex-row md:items-end md:justify-between">
+    <header className="mb-8 flex flex-col gap-6 pb-2 md:mb-10 md:flex-row md:items-end md:justify-between">
       <div className="max-w-2xl">
         {eyebrow && <Eyebrow className="mb-3">{eyebrow}</Eyebrow>}
-        <h1 className="font-serif text-4xl leading-[1.05] tracking-tight md:text-5xl">{title}</h1>
+        <h1 className="font-serif text-[34px] leading-[1.05] tracking-tight text-forest md:text-5xl">{title}</h1>
         {children && <div className="mt-4 text-[15px] leading-relaxed text-ink-soft">{children}</div>}
       </div>
       {actions && <div className="flex shrink-0 gap-3">{actions}</div>}
@@ -70,8 +70,10 @@ export function PageHeader({
 }
 
 const BUTTON = {
-  primary: "bg-ink text-paper hover:bg-ink-soft disabled:bg-line-strong disabled:text-muted",
-  secondary: "border border-line-strong bg-card text-ink hover:border-ink disabled:text-muted disabled:hover:border-line-strong",
+  primary: "bg-forest text-butter hover:bg-forest-soft disabled:bg-line-strong disabled:text-muted",
+  lime: "bg-lime text-forest hover:bg-[#cdf552] disabled:bg-line-strong disabled:text-muted",
+  secondary: "border border-forest/25 bg-card text-forest hover:border-forest disabled:text-muted disabled:hover:border-line-strong",
+  onDark: "border border-butter/40 text-butter hover:border-butter",
   ghost: "text-ink-soft hover:text-ink underline-offset-4 hover:underline",
   danger: "border border-bad/40 bg-card text-bad hover:border-bad disabled:text-muted disabled:border-line",
 };
@@ -82,7 +84,7 @@ export function Button({ variant = "primary", className, ...props }: ComponentPr
   return (
     <button
       className={cx(
-        "inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-medium transition-colors disabled:cursor-not-allowed",
         BUTTON[variant],
         className,
       )}
@@ -99,7 +101,7 @@ export function ButtonLink({
   return (
     <Link
       className={cx(
-        "inline-flex h-10 items-center justify-center gap-2 rounded-md px-4 text-sm font-medium transition-colors",
+        "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[15px] font-medium transition-colors",
         BUTTON[variant],
         className,
       )}
@@ -114,8 +116,8 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function EmptyState({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-dashed border-line-strong px-6 py-12 text-center">
-      <p className="font-serif text-xl">{title}</p>
+    <div className="rounded-2xl border border-dashed border-line-strong px-6 py-12 text-center">
+      <p className="font-serif text-xl text-forest">{title}</p>
       {children && <div className="mx-auto mt-2 max-w-md text-sm text-muted">{children}</div>}
     </div>
   );
@@ -125,7 +127,10 @@ export function ErrorNote({ error }: { error: unknown }) {
   const msg = error instanceof Error ? error.message : String(error);
   return (
     <div role="alert" className="rounded-md border border-bad/30 bg-bad-bg px-4 py-3 text-sm text-bad">
-      Could not read chain state: {msg}
+      <p className="font-medium">We couldn&apos;t load the latest data from the network.</p>
+      <Disclosure summary="Technical details" className="mt-1 text-ink-soft">
+        <span className="break-words font-mono text-xs">{msg}</span>
+      </Disclosure>
     </div>
   );
 }
@@ -149,4 +154,27 @@ export function timeAgo(unixSeconds: number): string {
   if (s < 3600) return `${Math.floor(s / 60)}m ago`;
   if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
   return `${Math.floor(s / 86400)}d ago`;
+}
+
+/** Collapsible area for optional technical detail (realm paths, references). */
+export function Disclosure({
+  summary,
+  children,
+  className,
+}: {
+  summary: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <details className={cx("group", className)}>
+      <summary className="inline-flex min-h-8 cursor-pointer list-none items-center gap-1.5 text-xs font-medium text-muted select-none hover:text-ink [&::-webkit-details-marker]:hidden">
+        <span className="transition-transform group-open:rotate-90" aria-hidden>
+          ›
+        </span>
+        {summary}
+      </summary>
+      <div className="mt-2">{children}</div>
+    </details>
+  );
 }

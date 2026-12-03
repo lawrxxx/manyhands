@@ -9,10 +9,10 @@ import { Button, cx, shortAddr } from "./ui";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
-  { href: "/create", label: "Fund" },
-  { href: "/verify", label: "Review" },
-  { href: "/complete", label: "Claim" },
-  { href: "/activity", label: "Activity" },
+  { href: "/create", label: "Fund a milestone" },
+  { href: "/verify", label: "Review work" },
+  { href: "/complete", label: "Claim payment" },
+  { href: "/activity", label: "Payment history" },
 ];
 
 function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
@@ -27,9 +27,8 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             href={item.href}
             onClick={onNavigate}
             className={cx(
-              "text-sm transition-colors",
-              active ? "text-ink" : "text-muted hover:text-ink",
-              active && "underline decoration-1 underline-offset-[6px]",
+              "rounded-full px-3 py-2 text-[15px] transition-colors lg:text-sm",
+              active ? "bg-forest text-butter" : "text-ink-soft hover:bg-butter hover:text-forest",
             )}
           >
             {item.label}
@@ -44,7 +43,7 @@ function StaticNavLinks() {
   return (
     <>
       {NAV.map((item) => (
-        <Link key={item.href} href={item.href} className="text-sm text-muted hover:text-ink">
+        <Link key={item.href} href={item.href} className="rounded-full px-3 py-2 text-sm text-ink-soft">
           {item.label}
         </Link>
       ))}
@@ -58,10 +57,15 @@ export function ConnectButton() {
   if (address) {
     return (
       <div className="flex items-center gap-2">
-        <span className="hidden rounded-md border border-line bg-card px-2.5 py-1.5 font-mono text-xs sm:inline" title={address}>
+        <span
+          className="inline-flex items-center gap-1.5 rounded-full border border-forest/20 bg-card px-3 py-1.5 font-mono text-xs text-forest"
+          title={`Connected wallet: ${address}`}
+        >
+          <span className="size-2 rounded-full bg-emerald" aria-hidden />
+          <span className="sr-only">Connected wallet </span>
           {shortAddr(address)}
         </span>
-        <Button variant="ghost" className="h-8 px-2 text-xs" onClick={disconnect}>
+        <Button variant="ghost" className="hidden min-h-9 px-2 text-xs sm:inline-flex" onClick={disconnect}>
           Disconnect
         </Button>
       </div>
@@ -73,7 +77,7 @@ export function ConnectButton() {
         href="https://adena.app"
         target="_blank"
         rel="noreferrer"
-        className="inline-flex h-9 items-center rounded-md border border-line-strong px-3 text-sm hover:border-ink"
+        className="inline-flex min-h-10 items-center rounded-full border border-forest/30 px-4 text-sm text-forest hover:border-forest"
       >
         Install Adena ↗
       </a>
@@ -81,7 +85,7 @@ export function ConnectButton() {
   }
   return (
     <div className="flex flex-col items-end">
-      <Button className="h-9" onClick={connect} disabled={connecting || hasAdena === null}>
+      <Button className="min-h-10 px-4 text-sm" onClick={connect} disabled={connecting || hasAdena === null}>
         {connecting ? "Connecting…" : "Connect wallet"}
       </Button>
       {error && <span className="mt-1 max-w-56 text-right text-[11px] text-bad">{error}</span>}
@@ -92,25 +96,26 @@ export function ConnectButton() {
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-paper/90 backdrop-blur">
+    <header className="sticky top-0 z-20 border-b border-line bg-paper">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
         <div className="flex items-center gap-10">
-          <Link href="/" className="font-serif text-[22px] leading-none tracking-tight">
+          <Link href="/" className="flex items-center gap-2 font-serif text-[24px] leading-none tracking-tight text-forest">
+            <span className="size-3 rounded-full bg-emerald ring-4 ring-lime" aria-hidden />
             manyhands
           </Link>
-          <nav className="hidden items-center gap-6 md:flex" aria-label="Main">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
             <Suspense fallback={<StaticNavLinks />}>
               <NavLinks />
             </Suspense>
           </nav>
         </div>
         <div className="flex items-center gap-3">
-          <span className="hidden text-[11px] tracking-wide text-muted lg:inline" title={config.rpcUrl}>
+          <span className="hidden text-[11px] tracking-wide text-muted xl:inline" title={`${config.chainName} · ${config.rpcUrl}`}>
             {config.chainId}
           </span>
           <ConnectButton />
           <button
-            className="text-sm text-ink-soft md:hidden"
+            className="min-h-10 rounded-full border border-line-strong px-4 text-sm text-forest lg:hidden"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls="mobile-nav"
@@ -120,7 +125,7 @@ export function SiteHeader() {
         </div>
       </div>
       {open && (
-        <nav id="mobile-nav" className="flex flex-col gap-4 border-t border-line px-5 py-4 md:hidden" aria-label="Main">
+        <nav id="mobile-nav" className="flex flex-col gap-1 border-t border-line px-4 py-3 lg:hidden" aria-label="Main">
           <Suspense fallback={<StaticNavLinks />}>
             <NavLinks onNavigate={() => setOpen(false)} />
           </Suspense>

@@ -6,8 +6,8 @@ export function ConfigBanner() {
   return (
     <div className="border-b border-wait/30 bg-wait-bg">
       <p className="mx-auto max-w-6xl px-5 py-3 text-sm text-wait">
-        Not connected to a deployment: set <code className="font-mono">NEXT_PUBLIC_MANYHANDS_NAMESPACE</code> to the
-        address the realms were deployed under on {config.chainId}. No data is shown until then.
+        This site isn&apos;t connected to a live deployment yet, so no data is shown. (Developers: set <code className="font-mono">NEXT_PUBLIC_MANYHANDS_NAMESPACE</code> to the
+        address the realms were deployed under on {config.chainId}.)
       </p>
     </div>
   );

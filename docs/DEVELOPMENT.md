@@ -78,7 +78,7 @@ Adena can add the `dev` network itself when you connect.
 
 ## End-to-end test
 
-`tests/e2e/journey.js` drives the built app in Chromium through 18 checks
+`tests/e2e/journey.js` drives the built app in Chromium through 24 checks
 using real transactions on the local chain. It signs with `gnokey` keys
 `mh-creator` and `mh-verifier`, which must have empty passwords and funds on
 the local chain. It doesn't use Adena: `tests/e2e/wallet-shim.js` provides

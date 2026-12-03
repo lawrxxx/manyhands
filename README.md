@@ -64,7 +64,7 @@ docs/                  architecture, security, development, deployment, submissi
 | | |
 | --- | --- |
 | Realms and cross-realm calls | done; tested with filetests and on a real node |
-| Web app (Adena, live chain reads, tx refs) | done; 20-step e2e passes on local gnodev |
+| Web app (Adena, live chain reads, tx refs) | done; 24-step e2e passes on local gnodev |
 | Deploy script | done; tested against local gnodev |
 | Onyx deployment | v2 (escrow) deployed under `g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/v2`; smoke-tested with real txs. Hashes in [docs/SUBMISSION.md](docs/SUBMISSION.md) |
 | Vercel | live at https://manyhands-web.vercel.app |

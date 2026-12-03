@@ -12,7 +12,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "manyhands — independent realms, one shared outcome", template: "%s · manyhands" },
+  title: { default: "manyhands — fund the work, verify the progress, release the payment", template: "%s · manyhands" },
   description:
     "Grant milestone payouts on gno.land: a funder locks the grant in escrow, a reviewer approves, the grantee claims. Three independent realms, one shared outcome.",
 };
@@ -24,18 +24,18 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <WalletProvider>
           <SiteHeader />
           <ConfigBanner />
-          <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 md:py-14">{children}</main>
-          <footer className="border-t border-line">
-            <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-6 text-xs text-muted md:flex-row md:justify-between">
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-5 md:py-12">{children}</main>
+          <footer className="mt-16 bg-forest text-butter/75">
+            <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-xs md:flex-row md:justify-between">
               <p>
-                manyhands · independent realms, one shared outcome · {config.chainName} ({config.chainId})
+                manyhands · milestone grants, held safely until the work is approved · {config.chainName}
               </p>
               <p className="flex gap-4">
-                <Link href="/#how-it-works" className="hover:text-ink">
+                <Link href="/#how-it-works" className="hover:text-lime">
                   How it works
                 </Link>
-                <a href={`${config.gnowebUrl}${realms.registry.replace(/^gno\.land/, "")}`} className="hover:text-ink">
-                  Realms on gnoweb ↗
+                <a href={`${config.gnowebUrl}${realms.registry.replace(/^gno\.land/, "")}`} className="hover:text-lime">
+                  Developer view ↗
                 </a>
               </p>
             </div>

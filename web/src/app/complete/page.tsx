@@ -2,22 +2,21 @@ import type { Metadata } from "next";
 import { Queue } from "@/components/queue";
 import { PageHeader } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Claim" };
+export const metadata: Metadata = { title: "Claim payment" };
 
 export default function Page() {
   return (
     <>
-      <PageHeader eyebrow="Claim · realm C" title="Approved and ready to pay out.">
-        The completion realm only pays out a milestone that the verification realm approved and the registry agrees is
-        approved, and only once. The grantee claims it, and the registry releases the escrowed grant to them in the same
-        transaction.
+      <PageHeader eyebrow="Claim payment" title="Approved and ready to be paid.">
+        Once the reviewer approves a milestone, its grantee can claim the payment — once, and only to their own wallet.
+        Open a milestone to claim it.
       </PageHeader>
       <Queue
         status="approved"
-        mineLabel="Granted to you"
+        mineLabel="Yours to claim"
         role="grantee"
         emptyMine="No approved milestone is waiting for you to claim."
-        emptyAll="No approved milestone is waiting to be paid out."
+        emptyAll="No approved milestone is waiting to be paid."
       />
     </>
   );

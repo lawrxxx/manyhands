@@ -2,40 +2,64 @@
 
 import Link from "next/link";
 import { ActivityRows, WorkflowRows } from "@/components/lists";
-import { ButtonLink, Card, EmptyState, ErrorNote, Eyebrow, PageHeader, Skeleton } from "@/components/ui";
+import { ButtonLink, Card, Disclosure, EmptyState, ErrorNote, PageHeader, Skeleton, cx } from "@/components/ui";
+import { useWallet } from "@/components/wallet-provider";
+import { config, realms } from "@/lib/config";
 import { useActivity, useStats, useWorkflows } from "@/lib/hooks";
 import { formatGnot } from "@/lib/manyhands";
 
 export function Dashboard() {
+  const { address } = useWallet();
   const stats = useStats();
-  const workflows = useWorkflows(8);
+  const workflows = useWorkflows(50);
   const activity = useActivity(0, 10);
   const error = stats.error || workflows.error || activity.error;
-
   const s = stats.data;
-  const cards: { label: string; value?: string | number; note: string; href?: string }[] = [
-    { label: "Milestones", value: s?.total, note: "Funded in realm A" },
-    { label: "Awaiting review", value: s?.awaitingVerification, note: "Waiting for a reviewer", href: "/verify" },
-    { label: "Approved", value: s?.approved, note: "Ready for the grantee to claim", href: "/complete" },
-    { label: "Paid out", value: s?.completed, note: s ? `${formatGnot(s.paidOut)} to grantees` : "Paid by realm A" },
+
+  const metrics: { label: string; value?: number; note: string; href?: string; tone: string }[] = [
+    { label: "Milestones funded", value: s?.total, note: "Grants deposited so far.", tone: "bg-card" },
+    {
+      label: "Waiting for review",
+      value: s?.awaitingVerification,
+      note: "The reviewer hasn't decided yet.",
+      href: "/verify",
+      tone: "bg-[#ffe9d9]",
+    },
+    {
+      label: "Approved, ready for payment",
+      value: s?.approved,
+      note: "The grantee can claim these now.",
+      href: "/complete",
+      tone: "bg-lime/60",
+    },
+    { label: "Payments completed", value: s?.completed, note: "Paid to grantees.", tone: "bg-card" },
   ];
-  // The registry's bookkeeping must match its actual bank balance.
+
+  const deposited = s ? s.escrowed + s.paidOut + s.refunded : undefined;
+  const money: { label: string; value?: number; note: string; dot: string }[] = [
+    { label: "Deposited", value: deposited, note: "Everything funders have put in.", dot: "bg-butter" },
+    { label: "Still held", value: s?.escrowed, note: "Waiting for review or for the grantee to claim.", dot: "bg-lime" },
+    { label: "Paid out", value: s?.paidOut, note: "Received by grantees.", dot: "bg-emerald" },
+    { label: "Refunded", value: s?.refunded, note: "Returned to funders after a rejection.", dot: "bg-orange" },
+  ];
   const backed = s ? s.holdings >= s.escrowed : undefined;
+
+  const mine = address
+    ? (workflows.data ?? []).filter(
+        (w) =>
+          (w.status === "awaiting_verification" && w.verifier === address) ||
+          (w.status === "approved" && w.grantee === address),
+      )
+    : [];
 
   return (
     <>
       <PageHeader
         eyebrow="Dashboard"
-        title="Everything on-chain, at a glance."
+        title="Your grants at a glance."
         actions={<ButtonLink href="/create">Fund a milestone</ButtonLink>}
       >
-        Figures are read live from the registry realm and refresh every few seconds.
-        {s && s.rejected > 0 && (
-          <>
-            {" "}
-            {s.rejected} rejected so far, {formatGnot(s.refunded)} refunded to funders.
-          </>
-        )}
+        Live from the network. Figures refresh every few seconds.
       </PageHeader>
 
       {error && (
@@ -44,19 +68,39 @@ export function Dashboard() {
         </div>
       )}
 
-      <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        {cards.map((c) => {
+      {mine.length > 0 && (
+        <section className="mb-8 rounded-2xl border-2 border-forest bg-lime/40 p-5">
+          <p className="font-medium text-forest">
+            {mine.length === 1 ? "1 milestone needs" : `${mine.length} milestones need`} your action
+          </p>
+          <ul className="mt-2 space-y-1 text-sm">
+            {mine.map((w) => (
+              <li key={w.id}>
+                <Link href={`/workflows/${w.id}`} className="text-forest underline underline-offset-2">
+                  {w.title}
+                </Link>{" "}
+                <span className="text-ink-soft">
+                  — {w.status === "approved" ? `claim ${formatGnot(w.amount)}` : "review the work"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4" aria-label="Milestones">
+        {metrics.map((c) => {
           const body = (
-            <Card className="h-full p-5 transition-colors hover:border-line-strong">
-              <p className="text-sm text-muted">{c.label}</p>
-              <p className="mt-3 font-serif text-4xl tabular-nums">
-                {c.value !== undefined ? c.value : <Skeleton className="h-9 w-12" />}
+            <Card className={cx("h-full p-5 transition-colors", c.tone, c.href && "hover:border-forest")}>
+              <p className="text-sm font-medium text-forest">{c.label}</p>
+              <p className="mt-3 font-serif text-[44px] leading-none text-forest tabular-nums">
+                {c.value !== undefined ? c.value : <Skeleton className="h-10 w-12" />}
               </p>
-              <p className="mt-2 text-xs text-muted">{c.note}</p>
+              <p className="mt-3 text-sm text-ink-soft">{c.note}</p>
             </Card>
           );
           return c.href ? (
-            <Link key={c.label} href={c.href}>
+            <Link key={c.label} href={c.href} className="rounded-2xl">
               {body}
             </Link>
           ) : (
@@ -65,33 +109,52 @@ export function Dashboard() {
         })}
       </section>
 
-      <section className="mt-3">
-        <Card className="flex flex-col gap-2 p-5 text-sm md:flex-row md:items-center md:justify-between">
-          <p>
-            <span className="text-muted">In escrow (registry&apos;s record): </span>
-            <span className="font-medium tabular-nums">{s ? formatGnot(s.escrowed) : "…"}</span>
-            <span className="mx-3 text-line-strong">·</span>
-            <span className="text-muted">Registry&apos;s bank balance: </span>
-            <span className="font-medium tabular-nums">{s ? formatGnot(s.holdings) : "…"}</span>
-          </p>
+      <section className="mt-3 rounded-2xl bg-forest p-5 text-butter md:p-7" aria-label="Money">
+        <div className="flex flex-col gap-1 md:flex-row md:items-baseline md:justify-between">
+          <p className="text-sm text-butter/75">Money currently held</p>
           {backed !== undefined && (
-            <p className={backed ? "text-ok" : "text-bad"}>
-              {backed ? "✓ Every escrowed grant is backed by coins held on-chain" : "Balance below escrow"}
+            <p className={cx("text-sm", backed ? "text-lime" : "text-orange")}>
+              {backed ? "✓ Fully backed — every held grant is in the account" : "Held balance is below what is owed"}
             </p>
           )}
-        </Card>
+        </div>
+        <p className="mt-2 font-serif text-[44px] leading-none tabular-nums md:text-6xl">
+          {s ? formatGnot(s.escrowed) : <Skeleton className="h-12 w-40 opacity-30" />}
+        </p>
+        <dl className="mt-7 grid grid-cols-1 gap-4 border-t border-butter/15 pt-5 min-[420px]:grid-cols-2 lg:grid-cols-4">
+          {money.map((m) => (
+            <div key={m.label}>
+              <dt className="flex items-center gap-2 text-sm text-butter/80">
+                <span className={cx("size-2.5 rounded-full", m.dot)} aria-hidden />
+                {m.label}
+              </dt>
+              <dd className="mt-1 text-xl font-medium tabular-nums">
+                {m.value !== undefined ? formatGnot(m.value) : "…"}
+              </dd>
+              <dd className="text-xs text-butter/60">{m.note}</dd>
+            </div>
+          ))}
+        </dl>
+        <Disclosure summary="Technical details" className="mt-5 [&_summary]:text-butter/60 [&_summary:hover]:text-lime">
+          <p className="text-xs text-butter/70">
+            &quot;Still held&quot; is the registry&apos;s own record (<code className="font-mono">Escrowed()</code>):{" "}
+            {s ? formatGnot(s.escrowed) : "…"}. The registry account&apos;s actual bank balance (
+            <code className="font-mono">Holdings()</code>) is {s ? formatGnot(s.holdings) : "…"}. Realm:{" "}
+            <span className="font-mono break-all">{realms.registry}</span> on {config.chainId}.
+          </p>
+        </Disclosure>
       </section>
 
       <div className="mt-14 grid gap-12 lg:grid-cols-[1.3fr_1fr]">
         <section>
           <div className="mb-4 flex items-baseline justify-between">
-            <Eyebrow>Recent milestones</Eyebrow>
-            <Link href="/activity" className="text-xs text-muted hover:text-ink">
-              Full history →
+            <h2 className="font-serif text-2xl text-forest">Recent milestones</h2>
+            <Link href="/activity" className="text-sm text-ink-soft hover:text-forest">
+              Payment history →
             </Link>
           </div>
           <WorkflowRows
-            items={workflows.data}
+            items={workflows.data?.slice(0, 8)}
             empty={
               <EmptyState title="No milestones yet">
                 <Link href="/create" className="underline">
@@ -104,9 +167,9 @@ export function Dashboard() {
         </section>
         <section>
           <div className="mb-4 flex items-baseline justify-between">
-            <Eyebrow>Recent activity</Eyebrow>
-            <Link href="/activity" className="text-xs text-muted hover:text-ink">
-              All activity →
+            <h2 className="font-serif text-2xl text-forest">Recent activity</h2>
+            <Link href="/activity" className="text-sm text-ink-soft hover:text-forest">
+              See all →
             </Link>
           </div>
           <ActivityRows items={activity.data} compact />

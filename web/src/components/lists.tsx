@@ -16,11 +16,11 @@ export function WorkflowRows({ items, empty }: { items: Workflow[] | undefined; 
         <li key={w.id}>
           <Link
             href={`/workflows/${w.id}`}
-            className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-1 py-4 transition-colors hover:bg-card md:grid-cols-[6rem_minmax(0,1fr)_10rem_5rem]"
+            className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-1 py-4 transition-colors hover:bg-butter md:grid-cols-[6rem_minmax(0,1fr)_10rem_5rem]"
           >
             <span className="font-mono text-xs text-muted md:order-none">{w.ref}</span>
             <span className="col-span-2 min-w-0 md:col-span-1">
-              <span className="block truncate text-[15px] font-medium">{w.title}</span>
+              <span className="block truncate text-[15px] font-medium text-forest">{w.title}</span>
               <span className="block truncate text-sm text-muted">
                 <span className="text-ink-soft">{formatGnot(w.amount)}</span> to <Address value={w.grantee} you={address} />
               </span>
@@ -37,10 +37,17 @@ export function WorkflowRows({ items, empty }: { items: Workflow[] | undefined; 
 }
 
 const KIND_STYLE: Record<Activity["kind"], string> = {
-  created: "text-ink",
+  created: "text-forest",
   approved: "text-ok",
-  rejected: "text-bad",
-  completed: "text-ink",
+  rejected: "text-plum",
+  completed: "text-forest",
+};
+
+const ACTIVITY_WHO: Record<Activity["kind"], string> = {
+  created: "funder",
+  approved: "reviewer",
+  rejected: "reviewer",
+  completed: "grantee",
 };
 
 export function ActivityRows({
@@ -70,16 +77,16 @@ export function ActivityRows({
           <span className={cx("font-medium", KIND_STYLE[a.kind])}>{ACTIVITY_LABEL[a.kind]}</span>
           <span className="text-right md:text-left">
             {showWorkflow ? (
-              <Link href={`/workflows/${a.workflowId}`} className="font-mono text-xs text-accent hover:underline">
+              <Link href={`/workflows/${a.workflowId}`} className="font-mono text-xs text-forest underline decoration-emerald/50 underline-offset-2">
                 {formatRef(a.workflowId)}
               </Link>
             ) : (
-              <span className="text-xs text-muted">block {a.height}</span>
+              <span className="text-xs text-muted">{ACTIVITY_WHO[a.kind]}</span>
             )}
           </span>
           <span className="text-muted">
-            by <Address value={a.actor} you={address} /> via{" "}
-            <span className="text-ink-soft">{REALM_NAME[a.realm] ?? a.realm} realm</span>
+            by <Address value={a.actor} you={address} />
+            <span className="sr-only"> via the {REALM_NAME[a.realm] ?? a.realm} realm</span>
           </span>
           <span className={cx("text-xs text-muted", compact ? "text-right" : "md:text-right")}>{timeAgo(a.time)}</span>
           <span className={cx(!compact && "md:text-right")}>

@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import { Queue } from "@/components/queue";
 import { PageHeader } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Review" };
+export const metadata: Metadata = { title: "Review work" };
 
 export default function Page() {
   return (
     <>
-      <PageHeader eyebrow="Review · realm B" title="Milestones awaiting a decision.">
-        Only the reviewer the funder named can approve or reject a milestone. The verification realm checks the signer of
-        every decision against the registry&apos;s record, then reports it to the registry in the same transaction. A
-        rejection returns the escrowed grant to the funder.
+      <PageHeader eyebrow="Review work" title="Milestones waiting for a decision.">
+        Only the reviewer named by the funder can approve or reject a milestone. Approving lets the grantee claim the
+        payment; rejecting refunds the funder straight away. Open a milestone to review it.
       </PageHeader>
       <Queue
         status="awaiting_verification"

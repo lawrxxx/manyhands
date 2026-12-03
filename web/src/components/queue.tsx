@@ -35,7 +35,7 @@ export function Queue({
 
   return (
     <div>
-      <div className="mb-4 flex items-center gap-1 text-sm" role="tablist">
+      <div className="mb-4 flex flex-wrap items-center gap-1 text-sm" role="tablist">
         {(["mine", "all"] as const).map((s) => (
           <button
             key={s}
@@ -44,8 +44,8 @@ export function Queue({
             disabled={s === "mine" && !address}
             onClick={() => setScope(s)}
             className={cx(
-              "rounded-md px-3 py-1.5 transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-              effective === s ? "bg-ink text-paper" : "text-muted hover:text-ink",
+              "min-h-10 rounded-full px-4 py-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50",
+              effective === s ? "bg-forest text-butter" : "text-ink-soft hover:bg-butter",
             )}
           >
             {s === "mine" ? mineLabel : "Everyone's"}

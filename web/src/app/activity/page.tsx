@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { ActivityLog } from "./activity-log";
 import { PageHeader } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Activity" };
+export const metadata: Metadata = { title: "Payment history" };
 
 export default function Page() {
   return (
     <>
-      <PageHeader eyebrow="Activity" title="Every step, with its transaction.">
-        The registry keeps an append-only log of each status change and the realm that made it. Each entry links to the
-        transaction that caused it, found in its block on the node, so you can check it independently.
+      <PageHeader eyebrow="Payment history" title="Every deposit, decision and payment.">
+        A permanent public record. Each entry has a payment reference you can look up yourself on the network.
       </PageHeader>
       <ActivityLog />
     </>
