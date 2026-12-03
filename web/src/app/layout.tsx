@@ -24,7 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           <SiteHeader />
           <ConfigBanner />
           <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-5 md:py-12">{children}</main>
-          <footer className="mt-16 bg-forest text-butter">
+          <footer className="mt-16 bg-plum text-cream">
             <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-sm md:flex-row md:justify-between">
               <p>
                 manyhands · milestone grants, held safely until the work is approved · {config.chainName}

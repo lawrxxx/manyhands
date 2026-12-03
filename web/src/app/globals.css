@@ -6,35 +6,36 @@
  */
 @theme {
   --color-*: initial;
-  /* primaries */
+  /* primaries: the two poles of the equinox gradient (day, night) */
   --color-forest: #0a3d2e;
+  --color-plum: #6d2e5a;
+  /* shades: the gradient's middle (60% stop), its 40% stop, and a deeper cream for surfaces */
+  --color-cream: #fff6d5;
   --color-lime: #d9ff6a;
-  /* shades */
-  --color-cream: #fff8d5;
-  --color-sand: #f1eac2;
-  --color-muted: #4b6a5e;
+  --color-sand: #f2e8c0;
 
   /* legacy names, mapped onto the same five values */
-  --color-paper: #fff8d5;
-  --color-butter: #fff8d5;
-  --color-card: #f1eac2;
-  --color-line: #f1eac2;
-  --color-line-strong: #4b6a5e;
+  --color-paper: #fff6d5;
+  --color-butter: #fff6d5;
+  --color-card: #f2e8c0;
+  --color-line: #f2e8c0;
+  --color-line-strong: #0a3d2e;
+  --color-muted: #0a3d2e;
   --color-ink: #0a3d2e;
   --color-ink-soft: #0a3d2e;
   --color-accent: #0a3d2e;
   --color-forest-soft: #0a3d2e;
   --color-emerald: #0a3d2e;
-  --color-plum: #0a3d2e;
   --color-orange: #d9ff6a;
   --color-ok: #0a3d2e;
-  --color-bad: #0a3d2e;
   --color-wait: #0a3d2e;
   --color-done: #0a3d2e;
   --color-ok-bg: #d9ff6a;
   --color-done-bg: #d9ff6a;
-  --color-bad-bg: #f1eac2;
-  --color-wait-bg: #f1eac2;
+  --color-wait-bg: #f2e8c0;
+  /* night colour carries rejection, refunds and errors */
+  --color-bad: #6d2e5a;
+  --color-bad-bg: #f2e8c0;
 
   --text-*: initial;
   --text-sm: 0.875rem;

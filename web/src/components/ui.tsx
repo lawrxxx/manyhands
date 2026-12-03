@@ -11,7 +11,7 @@ export function cx(...c: (string | false | null | undefined)[]) {
 const STATUS_STYLE: Record<Status, string> = {
   awaiting_verification: "bg-wait-bg text-wait",
   approved: "bg-ok-bg text-ok",
-  rejected: "bg-bad-bg text-bad",
+  rejected: "bg-plum text-cream",
   completed: "bg-done-bg text-done",
 };
 
