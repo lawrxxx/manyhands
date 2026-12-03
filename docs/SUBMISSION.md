@@ -70,8 +70,18 @@ no tx hash:
 - complete workflow 1 a second time → `workflow 1 is already completed`
 - a user calling `registry.RecordVerification` directly → `unauthorized: only gno.land/r/…/manyhands/verification may call this`
 
-The smoke test used one account as both creator and verifier. Separate
-accounts are covered by the e2e journey on a local chain.
+Workflow 1 was a smoke test from the deployer, acting as both creator and
+verifier.
+
+Workflow 2 was run end to end in the live app with Adena and two separate
+accounts. The creator (`g1kh3qgzy…cmvvrm`) created and completed it; the
+verifier (`g1alf3hhc…n6ujn3`) approved it:
+
+| step | realm | tx hash | block |
+| --- | --- | --- | --- |
+| create workflow 2 | A | [`N+vf3Q6X6O…`](https://rpc.onyx.testnets.gno.land/tx?hash=%22N%2Bvf3Q6X6OEugvKWfPNmVsrhpeTWliK1wEifjva%2FvXo%3D%22) | 1593335 |
+| approve workflow 2 (verifier account) | B → A | [`A6IbAafq6H…`](https://rpc.onyx.testnets.gno.land/tx?hash=%22A6IbAafq6HCsyGXB7DDxPsn7p4peNH5MUyUeaEdKZoA%3D%22) | 1593419 |
+| complete workflow 2 (creator account) | C → A | [`2TExmuHw09…`](https://rpc.onyx.testnets.gno.land/tx?hash=%222TExmuHw09IIbBHUQYFfyg8V8iRBTghUNeFFrp9eq2g%3D%22) | 1593433 |
 
 ## Demo video storyboard (about 2.5 minutes)
 

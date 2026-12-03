@@ -55,7 +55,7 @@ docs/                  architecture, security, development, deployment, submissi
 | Realms and cross-realm calls | done; tested with filetests and on a real node |
 | Web app (Adena, live chain reads, tx refs) | done; 18-step e2e passes on local gnodev |
 | Deploy script | done; tested against local gnodev |
-| Onyx deployment | deployed under `g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva`; smoke-tested with real txs. Hashes in [docs/SUBMISSION.md](docs/SUBMISSION.md) |
+| Onyx deployment | deployed under `g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva`; smoke-tested with real txs, and with two Adena accounts in the live app. Hashes in [docs/SUBMISSION.md](docs/SUBMISSION.md) |
 | Vercel | live at https://manyhands-web.vercel.app |
 
 ## Run it
