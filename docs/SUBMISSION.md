@@ -84,18 +84,23 @@ Packages on gno.land are immutable, so each version has its own path.
 
 ## Demo video storyboard (about 2.5 minutes)
 
-You need three Adena accounts: funder, reviewer and grantee.
+One Adena account plays funder, reviewer and grantee. Rules that need separate
+accounts are shown from the integration test in a terminal.
+
+Before recording: in a terminal, set
+`B=gno.land/r/<your-g1-address>/manyhands/v3` and have `gnokey` ready with the
+same account's key, pointed at `-remote https://rpc.onyx.testnets.gno.land:443 -chainid onyx-1`.
 
 | # | time | screen | voice-over |
 | --- | --- | --- | --- |
-| 1 | 0:00 | Landing page | "Grant programs pay in milestones, but usually one multisig or admin controls the money. manyhands splits it across three gno.land realms that don't trust each other." |
+| 1 | 0:00 | Landing page | "Grant programs pay in milestones, but usually one admin controls the money. manyhands splits it across three gno.land realms that don't trust each other." |
 | 2 | 0:15 | The three realm cards → gnoweb registry page | "The registry holds the money, verification records the reviewer's decision, completion lets the grantee claim." |
-| 3 | 0:30 | As the funder: Fund → milestone, grantee, 5 GNOT, reviewer → sign | "I fund a milestone. The 5 GNOT goes to the registry realm's own address, not to a person." |
-| 4 | 0:45 | Milestone page: awaiting review, "held in escrow by realm A", tx hash; dashboard shows escrow = bank balance | "It's in escrow, and anyone can check the escrow is fully backed." |
-| 5 | 0:55 | Milestone page as the funder: no approve or claim button; terminal: `gnokey maketx call … completion.Complete` → refused | "The page only shows what I'm allowed to do. Even if I call realm C directly, it refuses. The rule is on-chain." |
-| 6 | 1:10 | Switch to the reviewer → Review queue → Approve | "The reviewer approves. Realm B records it and calls the registry in the same transaction." |
-| 7 | 1:25 | Milestone page: review deadline shown; funder sees "you can take the grant back after …" | "If the reviewer goes quiet, the funder isn't stuck: after the deadline they can take the grant back. Only the grantee can claim." |
-| 8 | 1:40 | Switch to the grantee → **Claim 5 GNOT** → paid out; wallet balance up | "The grantee claims. Realm C records it once, and the registry pays out in the same transaction." |
-| 9 | 1:55 | Second milestone → reviewer rejects → "refunded to the funder" | "If the work is rejected, the funder is refunded automatically." |
-| 10 | 2:10 | Tx links in the RPC; editor showing `requireCaller` and the attacker test | "Every step is independently checkable, and a forged payout from another realm is refused." |
-| 11 | 2:25 | Dashboard | "Independent realms, one shared outcome." |
+| 3 | 0:30 | Fund a milestone: your own address as grantee and reviewer, 1 GNOT, 30-day deadline. Show the self-review warning, then sign | "I fund a milestone. For this demo I play every role, and the app warns me about that. The GNOT goes to the registry realm, not to a person." |
+| 4 | 0:45 | Milestone page: awaiting review, held safely, deadline shown, tx link; dashboard shows fully backed | "It's held, and anyone can check it's fully backed. If the reviewer goes quiet, the funder can take it back after the deadline." |
+| 5 | 0:55 | Terminal: `gnokey maketx call -pkgpath $B/completion -func Complete -args <id> …` → "has not been approved by the verification realm" | "I try to pay out before review, straight to the chain. Realm C refuses. The rule is on-chain, not in this page." |
+| 6 | 1:05 | Terminal: `… -pkgpath $B/registry -func Reclaim -args <id> …` → "still within its review deadline" | "Taking it back early is refused too." |
+| 7 | 1:15 | Back in the app as reviewer: Review work → Approve | "Now I approve as the reviewer. Realm B records it and tells the registry in the same transaction." |
+| 8 | 1:30 | **Claim 1 GNOT** → paid; Adena balance up | "And claim as the grantee. Realm C records it once, and the registry pays out." |
+| 9 | 1:45 | Second milestone → Reject → "refunded to the funder" | "If the work is rejected, the funder is refunded automatically." |
+| 10 | 2:00 | Terminal: `scripts/test-integration.sh` passing; editor on `tests/integration/manyhands.txtar` showing carol/dave refused | "With separate accounts, the integration test shows the rest: only the named reviewer can review, only the grantee can claim, only the funder can take it back, and a forged call from another realm is refused." |
+| 11 | 2:20 | Dashboard + payment history tx links | "Every step links to its transaction. Independent realms, one shared outcome." |
