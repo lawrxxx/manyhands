@@ -40,7 +40,7 @@ and an 18-step browser journey on a local chain.
 
 ## Links
 
-- Repository: _(add once public)_
+- Repository: https://github.com/lawrxxx/manyhands
 - App: https://manyhands-web.vercel.app
 - Realms on Onyx: https://onyx.testnets.gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/registry
 
