@@ -1,0 +1,148 @@
+# manyhands end-to-end on a real gno.land node.
+#
+# Every step is a signed transaction (gnokey maketx) or an RPC query against an
+# in-memory gnoland node, exactly as on onyx. The packages are deployed with
+# addpkg under test1's address namespace, built by scripts/build.sh.
+# Expected failures use -simulate skip so the transaction is broadcast and
+# rejected by the chain itself, not just by a local simulation.
+#
+# Run with: scripts/test-integration.sh
+
+adduser bob   1000000000000ugnot
+adduser carol 1000000000000ugnot
+
+gnoland start
+
+env NS=gno.land/r/$test1_user_addr/manyhands
+# $GAS below is expanded by scripts/test-integration.sh into the gas and chain-id flags.
+
+## 1. deploy the shared package and the three realms (dependency order)
+gnokey maketx addpkg -pkgdir $WORK/pkgs/p/flow -pkgpath gno.land/p/$test1_user_addr/manyhands/flow $GAS test1
+stdout OK!
+gnokey maketx addpkg -pkgdir $WORK/pkgs/r/registry -pkgpath $NS/registry $GAS test1
+stdout OK!
+gnokey maketx addpkg -pkgdir $WORK/pkgs/r/verification -pkgpath $NS/verification $GAS test1
+stdout OK!
+gnokey maketx addpkg -pkgdir $WORK/pkgs/r/completion -pkgpath $NS/completion $GAS test1
+stdout OK!
+
+## 2. realm A: test1 creates a workflow and assigns bob as verifier
+gnokey maketx call -pkgpath $NS/registry -func Create -args 'Ship release 1.0' -args 'Final QA sign-off' -args $bob_user_addr $GAS test1
+stdout '\(1 int\)'
+stdout OK!
+gnokey query vm/qeval --data $NS'/registry.StatusOf(1)'
+stdout '"awaiting_verification" string'
+
+## 3. invalid input is rejected on-chain
+! gnokey maketx call -pkgpath $NS/registry -func Create -args 'ab' -args '' -args $bob_user_addr -simulate skip $GAS test1
+stderr 'title must be at least 3 characters'
+! gnokey maketx call -pkgpath $NS/registry -func Create -args 'Valid title' -args '' -args 'not-an-address' -simulate skip $GAS test1
+stderr 'invalid verifier address'
+
+## 4. realm C refuses to complete before realm B approved
+! gnokey maketx call -pkgpath $NS/completion -func Complete -args 1 -simulate skip $GAS test1
+stderr 'has not been approved by the verification realm'
+
+## 5. realm B refuses unknown workflows and unauthorised verifiers
+! gnokey maketx call -pkgpath $NS/verification -func Approve -args 99 -args '' -simulate skip $GAS bob
+stderr 'unknown workflow: 99'
+! gnokey maketx call -pkgpath $NS/verification -func Approve -args 1 -args '' -simulate skip $GAS carol
+stderr 'unauthorized: only the assigned verifier'
+
+## 6. nobody can skip realm B by calling realm A directly: not a user...
+! gnokey maketx call -pkgpath $NS/registry -func RecordVerification -args 1 -args true -args $bob_user_addr -simulate skip $GAS bob
+stderr 'unauthorized: only gno.land/r/[a-z0-9]+/manyhands/verification may call this'
+
+## ...and not another realm (carol deploys one that tries)
+gnokey maketx addpkg -pkgdir $WORK/attacker -pkgpath gno.land/r/$carol_user_addr/attacker $GAS carol
+stdout OK!
+! gnokey maketx call -pkgpath gno.land/r/$carol_user_addr/attacker -func ForgeApproval -args 1 -args $bob_user_addr -simulate skip $GAS carol
+stderr 'unauthorized: only gno.land/r/[a-z0-9]+/manyhands/verification may call this, got gno.land/r/[a-z0-9]+/attacker'
+! gnokey maketx call -pkgpath gno.land/r/$carol_user_addr/attacker -func ForgeCompletion -args 1 -simulate skip $GAS carol
+stderr 'unauthorized: only gno.land/r/[a-z0-9]+/manyhands/completion may call this, got gno.land/r/[a-z0-9]+/attacker'
+
+## every failed attempt left all three realms untouched
+gnokey query vm/qeval --data $NS'/registry.StatusOf(1)'
+stdout '"awaiting_verification" string'
+gnokey query vm/qeval --data $NS'/verification.HasDecision(1)'
+stdout 'false bool'
+gnokey query vm/qeval --data $NS'/completion.IsCompleted(1)'
+stdout 'false bool'
+
+## 7. atomicity: one transaction that approves in realm B and then fails is
+## reverted as a whole, including the decision realm B had already written
+! gnokey maketx run -simulate skip $GAS bob $WORK/run/approve_then_fail.gno
+stderr 'abort after approval'
+gnokey query vm/qeval --data $NS'/verification.HasDecision(1)'
+stdout 'false bool'
+gnokey query vm/qeval --data $NS'/registry.StatusOf(1)'
+stdout '"awaiting_verification" string'
+
+## 8. bob approves through realm B; realm B reports to realm A
+gnokey maketx call -pkgpath $NS/verification -func Approve -args 1 -args 'looks good' $GAS bob
+stdout OK!
+gnokey query vm/qeval --data $NS'/registry.StatusOf(1)'
+stdout '"approved" string'
+gnokey query vm/qeval --data $NS'/verification.DecisionJSON(1)'
+stdout 'approved\\":true'
+! gnokey maketx call -pkgpath $NS/verification -func Reject -args 1 -args 'changed my mind' -simulate skip $GAS bob
+stderr 'has already been verified'
+
+## 9. only the creator completes, exactly once, through realm C
+! gnokey maketx call -pkgpath $NS/completion -func Complete -args 1 -simulate skip $GAS bob
+stderr 'unauthorized: only the workflow creator can complete it'
+gnokey maketx call -pkgpath $NS/completion -func Complete -args 1 $GAS test1
+stdout OK!
+gnokey query vm/qeval --data $NS'/registry.StatusOf(1)'
+stdout '"completed" string'
+gnokey query vm/qeval --data $NS'/completion.IsCompleted(1)'
+stdout 'true bool'
+! gnokey maketx call -pkgpath $NS/completion -func Complete -args 1 -simulate skip $GAS test1
+stderr 'is already completed'
+
+## 10. rejection path: a rejected workflow can never be completed
+gnokey maketx call -pkgpath $NS/registry -func Create -args 'Vendor onboarding' -args 'Needs legal review' -args $bob_user_addr $GAS test1
+stdout '\(2 int\)'
+! gnokey maketx call -pkgpath $NS/verification -func Reject -args 2 -args '' -simulate skip $GAS bob
+stderr 'a rejection reason is required'
+gnokey maketx call -pkgpath $NS/verification -func Reject -args 2 -args 'missing contract' $GAS bob
+stdout OK!
+gnokey query vm/qeval --data $NS'/registry.StatusOf(2)'
+stdout '"rejected" string'
+! gnokey maketx call -pkgpath $NS/completion -func Complete -args 2 -simulate skip $GAS test1
+stderr 'has not been approved by the verification realm'
+
+## 11. final state, as the frontend reads it
+gnokey query vm/qeval --data $NS'/registry.StatsJSON()'
+stdout 'total\\":2,\\"awaitingVerification\\":0,\\"approved\\":0,\\"rejected\\":1,\\"completed\\":1'
+gnokey query vm/qrender --data $NS'/registry:'
+stdout 'manyhands · workflow registry'
+
+-- attacker/gnomod.toml --
+module = "gno.land/r/attacker"
+gno = "0.9"
+
+-- attacker/attacker.gno --
+// A realm that tries to skip the verification and completion realms by
+// calling the registry's privileged functions itself.
+package attacker
+
+import "gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/manyhands/registry"
+
+func ForgeApproval(cur realm, id int, verifier address) {
+	registry.RecordVerification(cross(cur), id, true, verifier)
+}
+
+func ForgeCompletion(cur realm, id int) {
+	registry.RecordCompletion(cross(cur), id, cur.Previous().Address())
+}
+
+-- run/approve_then_fail.gno --
+package main
+
+import "gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/manyhands/verification"
+
+func main(cur realm) {
+	verification.Approve(cross(cur), 1, "approved inside a transaction that fails")
+	panic("abort after approval")
+}
