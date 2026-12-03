@@ -9,9 +9,9 @@ import { Button, cx, shortAddr } from "./ui";
 
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
-  { href: "/create", label: "Create" },
-  { href: "/verify", label: "Verify" },
-  { href: "/complete", label: "Complete" },
+  { href: "/create", label: "Fund" },
+  { href: "/verify", label: "Review" },
+  { href: "/complete", label: "Claim" },
   { href: "/activity", label: "Activity" },
 ];
 

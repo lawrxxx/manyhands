@@ -8,7 +8,7 @@ import { useWorkflows } from "@/lib/hooks";
 import type { Status, Workflow } from "@/lib/manyhands";
 
 /**
- * A filtered list of workflows in one status, with a toggle between the
+ * A filtered list of milestones in one status, with a toggle between the
  * ones the connected account can act on and all of them.
  */
 export function Queue({
@@ -20,8 +20,8 @@ export function Queue({
 }: {
   status: Status;
   mineLabel: string;
-  /** Which address on the workflow counts as "mine". */
-  role: "verifier" | "creator";
+  /** Which address on the milestone counts as "mine". */
+  role: "verifier" | "creator" | "grantee";
   emptyMine: string;
   emptyAll: string;
 }) {
@@ -58,7 +58,7 @@ export function Queue({
       ) : (
         <WorkflowRows items={items} empty={<EmptyState title={effective === "mine" ? emptyMine : emptyAll} />} />
       )}
-      <p className="mt-3 text-xs text-muted">Showing the 50 most recent workflows.</p>
+      <p className="mt-3 text-xs text-muted">Showing the 50 most recent milestones.</p>
     </div>
   );
 }

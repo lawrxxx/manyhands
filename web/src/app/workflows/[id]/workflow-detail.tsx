@@ -11,7 +11,7 @@ import { ConnectButton } from "@/components/site-header";
 import { useWallet } from "@/components/wallet-provider";
 import { gnowebLink, realms } from "@/lib/config";
 import { useActivity, useCompletion, useDecision, useTx, useWorkflow } from "@/lib/hooks";
-import type { Activity, Workflow } from "@/lib/manyhands";
+import { formatGnot, type Activity, type Workflow } from "@/lib/manyhands";
 import { callRealm } from "@/lib/wallet";
 
 export function WorkflowDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -20,7 +20,7 @@ export function WorkflowDetail({ params }: { params: Promise<{ id: string }> }) 
   const wf = useWorkflow(id);
   const activity = useActivity(id, 20);
 
-  if (id < 1) return <EmptyState title="Not a workflow id">Workflow ids are positive numbers.</EmptyState>;
+  if (id < 1) return <EmptyState title="Not a milestone id">Milestone ids are positive numbers.</EmptyState>;
   if (wf.error) return <ErrorNote error={wf.error} />;
   if (wf.data === undefined)
     return (
@@ -31,7 +31,7 @@ export function WorkflowDetail({ params }: { params: Promise<{ id: string }> }) 
     );
   if (wf.data === null)
     return (
-      <EmptyState title={`Workflow ${id} does not exist`}>
+      <EmptyState title={`Milestone ${id} does not exist`}>
         The registry realm has no record of it. <Link href="/dashboard" className="underline">Back to the dashboard</Link>.
       </EmptyState>
     );
@@ -48,17 +48,21 @@ export function WorkflowDetail({ params }: { params: Promise<{ id: string }> }) 
         </div>
         <h1 className="max-w-3xl font-serif text-4xl leading-tight tracking-tight md:text-5xl">{w.title}</h1>
         {w.description && <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-soft">{w.description}</p>}
-        <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-4 text-sm md:grid-cols-4">
-          <Meta label="Workflow id">
-            <span className="font-mono">{w.id}</span>
+        <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-4 text-sm md:grid-cols-5">
+          <Meta label="Grant">
+            <span className="font-medium">{formatGnot(w.amount)}</span>
+            <span className="block text-xs text-muted">{SETTLEMENT[w.settlement]}</span>
           </Meta>
-          <Meta label="Creator">
+          <Meta label="Funder">
             <YouAddress value={w.creator} />
           </Meta>
-          <Meta label="Verifier">
+          <Meta label="Grantee">
+            <YouAddress value={w.grantee} />
+          </Meta>
+          <Meta label="Reviewer">
             <YouAddress value={w.verifier} />
           </Meta>
-          <Meta label="Created">block {w.createdAt}</Meta>
+          <Meta label="Funded">block {w.createdAt}</Meta>
         </dl>
       </header>
 
@@ -74,12 +78,18 @@ export function WorkflowDetail({ params }: { params: Promise<{ id: string }> }) 
       </section>
 
       <section>
-        <Eyebrow className="mb-4">History of this workflow</Eyebrow>
+        <Eyebrow className="mb-4">History of this milestone</Eyebrow>
         <ActivityRows items={activity.data} showWorkflow={false} />
       </section>
     </div>
   );
 }
+
+const SETTLEMENT: Record<Workflow["settlement"], string> = {
+  "": "held in escrow by realm A",
+  paid: "paid to the grantee",
+  refunded: "refunded to the funder",
+};
 
 function Meta({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -146,9 +156,12 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 function RegistryStage({ w, created }: { w: Workflow; created?: Activity }) {
   return (
     <StageCard letter="A" name="Registry" path={realms.registry} state="done">
-      <p className="mb-3 text-ink-soft">Recorded the workflow and holds its status.</p>
+      <p className="mb-3 text-ink-soft">Recorded the milestone, holds the grant and owns the status.</p>
       <Row label="Status">
         <StatusBadge status={w.status} />
+      </Row>
+      <Row label="Escrow">
+        {formatGnot(w.amount)} · {w.settlement === "" ? "held" : w.settlement}
       </Row>
       <Row label="Block">{w.createdAt}</Row>
       <Row label="Transaction">{created ? <ActivityTx activity={created} /> : <Skeleton className="w-20" />}</Row>
@@ -166,9 +179,10 @@ function VerificationStage({ w, decided }: { w: Workflow; decided?: Activity }) 
       {d ? (
         <>
           <p className={cx("mb-3 font-medium", d.approved ? "text-ok" : "text-bad")}>
-            {d.approved ? "Approved" : "Rejected"} by the assigned verifier.
+            {d.approved ? "Approved" : "Rejected"} by the assigned reviewer.
+            {!d.approved && <span className="block font-normal text-ink-soft">The grant was refunded to the funder.</span>}
           </p>
-          <Row label="Verifier">
+          <Row label="Reviewer">
             <YouAddress value={d.verifier} />
           </Row>
           {d.note && (
@@ -199,15 +213,15 @@ function VerifyActions({ w }: { w: Workflow }) {
     tx.run(
       () => callRealm(realms.verification, approve ? "Approve" : "Reject", [String(w.id), note.trim()]),
       approve
-        ? "Approved. Realm B recorded the decision and realm A moved the workflow to approved."
-        : "Rejected. Realm B recorded the decision and realm A moved the workflow to rejected.",
+        ? "Approved. Realm B recorded the decision and realm A moved the milestone to approved."
+        : "Rejected. Realm B recorded the decision; realm A moved the milestone to rejected and refunded the funder.",
       () => mutate(() => true),
     );
 
   return (
     <>
       <p className="mb-4 text-ink-soft">
-        Waiting for <YouAddress value={w.verifier} /> to approve or reject.
+        Waiting for <YouAddress value={w.verifier} /> to review the work.
       </p>
       {!address ? (
         <ConnectButton />
@@ -242,7 +256,7 @@ function VerifyActions({ w }: { w: Workflow }) {
       ) : (
         <TryAnyway
           busy={tx.busy}
-          explanation="You are not the assigned verifier, so realm B will refuse your decision."
+          explanation="You are not the assigned reviewer, so realm B will refuse your decision."
           onTry={() => send(true)}
         />
       )}
@@ -261,8 +275,9 @@ function CompletionStage({ w, completed }: { w: Workflow; completed?: Activity }
     <StageCard letter="C" name="Completion" path={realms.completion} state={state}>
       {c ? (
         <>
-          <p className="mb-3 font-medium">Completed. This cannot happen twice.</p>
-          <Row label="Completed by">
+          <p className="mb-3 font-medium">Paid out. This cannot happen twice.</p>
+          <Row label="Paid">{formatGnot(w.amount)}</Row>
+          <Row label="Claimed by">
             <YouAddress value={c.completedBy} />
           </Row>
           <Row label="Block">{c.height}</Row>
@@ -281,22 +296,22 @@ function CompleteActions({ w }: { w: Workflow }) {
   const { address } = useWallet();
   const { mutate } = useSWRConfig();
   const tx = useTx();
-  const isCreator = address === w.creator;
+  const isGrantee = address === w.grantee;
 
   const send = () =>
     tx.run(
       () => callRealm(realms.completion, "Complete", [String(w.id)]),
-      "Completed. Realm C recorded it and realm A moved the workflow to completed.",
+      `Paid out. Realm C recorded it and realm A released ${formatGnot(w.amount)} to the grantee.`,
       () => mutate(() => true),
     );
 
   const reason =
     w.status === "awaiting_verification"
-      ? "Locked until realm B approves. Realm C will refuse to complete it before then."
+      ? "Locked until realm B approves. Realm C will refuse to pay out before then."
       : w.status === "rejected"
-        ? "Blocked: the verifier rejected this workflow, so realm C will never complete it."
-        : !isCreator
-          ? "Only the creator can complete it; realm C will refuse anyone else."
+        ? "Closed: the reviewer rejected this milestone and the grant went back to the funder."
+        : !isGrantee
+          ? "Only the grantee can claim it; realm C will refuse anyone else."
           : null;
 
   return (
@@ -304,7 +319,7 @@ function CompleteActions({ w }: { w: Workflow }) {
       <p className="mb-4 text-ink-soft">
         {w.status === "approved" ? (
           <>
-            Approved and ready. Waiting for <YouAddress value={w.creator} /> to complete it.
+            Approved. Waiting for <YouAddress value={w.grantee} /> to claim {formatGnot(w.amount)}.
           </>
         ) : (
           reason
@@ -314,7 +329,7 @@ function CompleteActions({ w }: { w: Workflow }) {
         <ConnectButton />
       ) : reason === null ? (
         <Button onClick={send} disabled={tx.busy} className="mt-auto">
-          Complete workflow
+          Claim {formatGnot(w.amount)}
         </Button>
       ) : (
         <TryAnyway busy={tx.busy} explanation="The button is disabled here, but you can still send it." onTry={send} />

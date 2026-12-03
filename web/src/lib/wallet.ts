@@ -131,9 +131,10 @@ export type TxReceipt = { hash: string; height: number; returned: string };
 /**
  * Signs and broadcasts a MsgCall through Adena, then confirms it on-chain by
  * looking the hash up on the RPC node. Resolves only once the transaction is
- * committed without error; otherwise throws a WalletError.
+ * committed without error; otherwise throws a WalletError. `send` attaches
+ * coins to the call (e.g. "5000000ugnot"), which the realm receives.
  */
-export async function callRealm(pkgPath: string, func: string, args: string[]): Promise<TxReceipt> {
+export async function callRealm(pkgPath: string, func: string, args: string[], send = ""): Promise<TxReceipt> {
   const a = requireAdena();
   await ensureNetwork(a);
   const caller = await currentAddress(a);
@@ -144,7 +145,7 @@ export async function callRealm(pkgPath: string, func: string, args: string[]): 
       messages: [
         {
           type: "/vm.m_call",
-          value: { caller, send: "", max_deposit: "", pkg_path: pkgPath, func, args },
+          value: { caller, send, max_deposit: "", pkg_path: pkgPath, func, args },
         },
       ],
       memo: "manyhands",

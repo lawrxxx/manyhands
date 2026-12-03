@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { isConfigured } from "@/lib/config";
 import { useStats } from "@/lib/hooks";
+import { formatGnot } from "@/lib/manyhands";
 import { Card, Eyebrow, Skeleton } from "./ui";
 
 /** Live totals read from the registry realm. */
 export function LiveCounts() {
   const { data, error } = useStats();
-  const rows: [string, number | undefined][] = [
-    ["Workflows", data?.total],
-    ["Awaiting verification", data?.awaitingVerification],
-    ["Approved", data?.approved],
-    ["Completed", data?.completed],
+  const rows: [string, string | number | undefined][] = [
+    ["Milestones", data?.total],
+    ["Awaiting review", data?.awaitingVerification],
+    ["In escrow", data && formatGnot(data.holdings)],
+    ["Paid to grantees", data && formatGnot(data.paidOut)],
   ];
   return (
     <Card className="p-6">

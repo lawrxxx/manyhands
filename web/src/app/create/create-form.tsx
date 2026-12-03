@@ -10,6 +10,7 @@ import { ConnectButton } from "@/components/site-header";
 import { useWallet } from "@/components/wallet-provider";
 import { isConfigured, realms } from "@/lib/config";
 import { useTx } from "@/lib/hooks";
+import { UGNOT_PER_GNOT, formatGnot } from "@/lib/manyhands";
 import { callRealm } from "@/lib/wallet";
 
 // Mirrors the realm's rules (p/manyhands/flow) for instant feedback only.
@@ -17,6 +18,7 @@ import { callRealm } from "@/lib/wallet";
 const MIN_TITLE = 3;
 const MAX_TITLE = 80;
 const MAX_DESC = 280;
+const MIN_GRANT_UGNOT = 1000;
 const ADDRESS_RE = /^g1[02-9ac-hj-np-z]{38}$/;
 const CONTROL_RE = /[\u0000-\u001f\u007f]/;
 
@@ -30,11 +32,19 @@ export function CreateForm() {
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [grantee, setGrantee] = useState("");
+  const [amount, setAmount] = useState("");
   const [who, setWho] = useState<"self" | "other">("other");
   const [verifier, setVerifier] = useState("");
   const [touched, setTouched] = useState(false);
 
   const verifierAddr = who === "self" ? (address ?? "") : verifier.trim();
+  const granteeAddr = grantee.trim();
+  // GNOT with up to 6 decimals, converted to ugnot without float error.
+  const ugnot = /^\d+(\.\d{1,6})?$/.test(amount.trim())
+    ? Number(amount.trim().split(".")[0]) * UGNOT_PER_GNOT +
+      Number((amount.trim().split(".")[1] ?? "").padEnd(6, "0") || "0")
+    : NaN;
   const errors = {
     title:
       title.trim().length < MIN_TITLE
@@ -50,17 +60,31 @@ export function CreateForm() {
         : CONTROL_RE.test(description)
           ? "No line breaks or control characters."
           : null,
+    grantee: !ADDRESS_RE.test(granteeAddr) ? "Enter the grantee's gno.land address (g1…)." : null,
+    amount: !Number.isFinite(ugnot)
+      ? "Enter an amount in GNOT, e.g. 5 or 0.5."
+      : ugnot < MIN_GRANT_UGNOT
+        ? "At least 0.001 GNOT."
+        : !Number.isSafeInteger(ugnot)
+          ? "That amount is too large."
+          : null,
     verifier: !ADDRESS_RE.test(verifierAddr) ? "Enter a gno.land address (g1…)." : null,
   };
-  const valid = !errors.title && !errors.description && !errors.verifier;
+  const valid = !errors.title && !errors.description && !errors.grantee && !errors.amount && !errors.verifier;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTouched(true);
     if (!valid || !address) return;
     await tx.run(
-      () => callRealm(realms.registry, "Create", [title.trim(), description.trim(), verifierAddr]),
-      "Workflow recorded on-chain by the registry realm.",
+      () =>
+        callRealm(
+          realms.registry,
+          "Create",
+          [title.trim(), description.trim(), granteeAddr, verifierAddr],
+          `${ugnot}ugnot`,
+        ),
+      `Milestone funded: ${formatGnot(ugnot)} is now held in escrow by the registry realm.`,
       async (receipt) => {
         await mutate(() => true);
         const id = receipt.returned.match(/\((\d+) int\)/)?.[1];
@@ -71,16 +95,17 @@ export function CreateForm() {
 
   return (
     <>
-      <PageHeader eyebrow="Create · realm A" title="Start a workflow.">
-        Your workflow is written to the registry realm, which gives it an id and records you as its creator. Name the
-        person who must verify it: only that address will be able to approve or reject it.
+      <PageHeader eyebrow="Fund · realm A" title="Fund a grant milestone.">
+        Describe the milestone, name the grantee and lock the grant. The GNOT goes to the registry realm, not to anyone:
+        the grantee can only claim it after the reviewer you name approves the milestone, and a rejection sends it back
+        to you.
       </PageHeader>
 
       <div className="grid gap-10 lg:grid-cols-[1.4fr_1fr]">
         <form onSubmit={submit} className="space-y-7" noValidate>
           <Field
             id="title"
-            label="Title"
+            label="Milestone"
             hint={`${bytes(title)}/${MAX_TITLE}`}
             error={touched ? errors.title : null}
           >
@@ -88,7 +113,7 @@ export function CreateForm() {
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Approve Q3 vendor contract"
+              placeholder="e.g. Milestone 1: testnet launch"
               maxLength={MAX_TITLE}
               className={inputClass(touched && !!errors.title)}
               autoComplete="off"
@@ -106,26 +131,49 @@ export function CreateForm() {
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value.replace(/\n/g, " "))}
-              placeholder="What needs to be checked, in one or two sentences."
+              placeholder="What the grantee must deliver, in one or two sentences."
               rows={3}
               maxLength={MAX_DESC}
               className={cx(inputClass(touched && !!errors.description), "h-auto resize-none py-2.5")}
             />
           </Field>
 
+          <Field id="grantee" label="Grantee" error={touched ? errors.grantee : null}>
+            <input
+              id="grantee"
+              value={grantee}
+              onChange={(e) => setGrantee(e.target.value)}
+              placeholder="g1… (who gets paid when the milestone is approved)"
+              spellCheck={false}
+              className={cx(inputClass(touched && !!errors.grantee), "font-mono text-[13px]")}
+            />
+          </Field>
+
+          <Field id="amount" label="Grant" hint="GNOT" error={touched ? errors.amount : null}>
+            <input
+              id="amount"
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value.replace(",", "."))}
+              placeholder="e.g. 5"
+              className={inputClass(touched && !!errors.amount)}
+              autoComplete="off"
+            />
+          </Field>
+
           <fieldset>
-            <legend className="mb-2 text-sm font-medium">Verifier</legend>
+            <legend className="mb-2 text-sm font-medium">Reviewer</legend>
             <div className="grid gap-2 sm:grid-cols-2">
               <Choice checked={who === "other"} onChange={() => setWho("other")} title="Someone else">
-                The usual case: a second person signs off.
+                The usual case: an independent reviewer signs off.
               </Choice>
               <Choice checked={who === "self"} onChange={() => setWho("self")} title="Myself">
-                Handy for a solo demo with one wallet.
+                The funder reviews the work themselves.
               </Choice>
             </div>
             {who === "other" ? (
               <input
-                aria-label="Verifier address"
+                aria-label="Reviewer address"
                 value={verifier}
                 onChange={(e) => setVerifier(e.target.value)}
                 placeholder="g1…"
@@ -149,9 +197,9 @@ export function CreateForm() {
             ) : (
               <div className="flex flex-wrap items-center gap-4">
                 <Button type="submit" disabled={tx.busy}>
-                  {tx.busy ? "Submitting…" : "Create on-chain"}
+                  {tx.busy ? "Submitting…" : Number.isFinite(ugnot) && !errors.amount ? `Lock ${formatGnot(ugnot)}` : "Lock grant"}
                 </Button>
-                <span className="text-xs text-muted">You will review and sign it in Adena.</span>
+                <span className="text-xs text-muted">You will review and sign it in Adena. Fees are extra.</span>
               </div>
             )}
             <TxNotice state={tx.state} onDismiss={tx.reset} />
@@ -169,21 +217,22 @@ export function CreateForm() {
             <StageTrack status="awaiting_verification" compact />
             <ol className="mt-6 space-y-4 text-sm leading-relaxed text-ink-soft">
               <li>
-                <span className="font-medium text-ink">1. Registry (now).</span> One transaction records the workflow
-                with status <em>awaiting verification</em>.
+                <span className="font-medium text-ink">1. Fund (now).</span> One transaction records the milestone in
+                realm A and moves the grant into its escrow.
               </li>
               <li>
-                <span className="font-medium text-ink">2. Verification.</span> Your verifier approves or rejects it in
-                realm B, which reports back to the registry.
+                <span className="font-medium text-ink">2. Review.</span> The reviewer approves or rejects it in realm B.
+                A rejection refunds you in the same transaction.
               </li>
               <li>
-                <span className="font-medium text-ink">3. Completion.</span> Once approved, you complete it in realm C.
-                It can only happen once.
+                <span className="font-medium text-ink">3. Pay out.</span> Once approved, the grantee claims it in realm C
+                and receives the grant, exactly once.
               </li>
             </ol>
           </Card>
           <p className="px-1 text-xs leading-relaxed text-muted">
-            Title and description are stored publicly on-chain. Don&apos;t put anything private in them.
+            Everything here is stored publicly on-chain. Don&apos;t put anything private in it. There is no cancel: if
+            the reviewer never acts, the grant stays in escrow (see the security notes).
           </p>
         </aside>
       </div>

@@ -14,7 +14,7 @@ const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["lati
 export const metadata: Metadata = {
   title: { default: "manyhands — independent realms, one shared outcome", template: "%s · manyhands" },
   description:
-    "manyhands shows how three independent gno.land realms cooperate to complete one workflow: create, verify, complete.",
+    "Grant milestone payouts on gno.land: a funder locks the grant in escrow, a reviewer approves, the grantee claims. Three independent realms, one shared outcome.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

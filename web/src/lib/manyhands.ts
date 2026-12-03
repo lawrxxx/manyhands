@@ -1,5 +1,8 @@
 // Typed reads of the three manyhands realms. Every value shown in the UI
 // comes from these calls, i.e. from chain state.
+//
+// In the realms a grant milestone is a "workflow": creator = funder,
+// verifier = reviewer, and the grantee is paid when it is completed.
 
 import { realms } from "./config";
 import { findTxHash, qevalJSON } from "./rpc";
@@ -11,8 +14,11 @@ export type Workflow = {
   ref: string;
   title: string;
   description: string;
-  creator: string;
-  verifier: string;
+  creator: string; // the funder
+  grantee: string;
+  verifier: string; // the reviewer
+  amount: number; // grant in ugnot, held in escrow by the registry realm
+  settlement: "" | "paid" | "refunded";
   status: Status;
   createdAt: number;
   createdTime: number;
@@ -37,6 +43,10 @@ export type Stats = {
   rejected: number;
   completed: number;
   events: number;
+  escrowed: number; // ugnot, by the registry's bookkeeping
+  holdings: number; // ugnot, the registry realm's actual bank balance
+  paidOut: number;
+  refunded: number;
 };
 
 export type Decision = {
@@ -100,17 +110,17 @@ export function activityTxHash(a: Activity): Promise<string | null> {
 }
 
 export const STATUS_LABEL: Record<Status, string> = {
-  awaiting_verification: "Awaiting verification",
+  awaiting_verification: "Awaiting review",
   approved: "Approved",
   rejected: "Rejected",
-  completed: "Completed",
+  completed: "Paid out",
 };
 
 export const ACTIVITY_LABEL: Record<ActivityKind, string> = {
-  created: "Created",
+  created: "Funded",
   approved: "Approved",
-  rejected: "Rejected",
-  completed: "Completed",
+  rejected: "Rejected, refunded",
+  completed: "Paid out",
 };
 
 export const REALM_NAME: Record<string, string> = {
@@ -119,4 +129,12 @@ export const REALM_NAME: Record<string, string> = {
   [realms.completion]: "Completion",
 };
 
-export const formatRef = (id: number) => `WF-${String(id).padStart(4, "0")}`;
+export const formatRef = (id: number) => `MS-${String(id).padStart(4, "0")}`;
+
+export const UGNOT_PER_GNOT = 1_000_000;
+
+/** 1500000 -> "1.5 GNOT". */
+export function formatGnot(ugnot: number): string {
+  const v = ugnot / UGNOT_PER_GNOT;
+  return `${v.toLocaleString("en-US", { maximumFractionDigits: 6 })} GNOT`;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ACTIVITY_LABEL, REALM_NAME, formatRef, type Activity, type Workflow } from "@/lib/manyhands";
+import { ACTIVITY_LABEL, REALM_NAME, formatGnot, formatRef, type Activity, type Workflow } from "@/lib/manyhands";
 import { ActivityTx } from "./tx";
 import { useWallet } from "./wallet-provider";
 import { Address, EmptyState, Skeleton, StatusBadge, cx, timeAgo } from "./ui";
@@ -9,25 +9,24 @@ import { Address, EmptyState, Skeleton, StatusBadge, cx, timeAgo } from "./ui";
 export function WorkflowRows({ items, empty }: { items: Workflow[] | undefined; empty?: React.ReactNode }) {
   const { address } = useWallet();
   if (!items) return <RowsSkeleton />;
-  if (items.length === 0) return <>{empty ?? <EmptyState title="No workflows yet" />}</>;
+  if (items.length === 0) return <>{empty ?? <EmptyState title="No milestones yet" />}</>;
   return (
     <ul className="divide-y divide-line border-y border-line">
       {items.map((w) => (
         <li key={w.id}>
           <Link
             href={`/workflows/${w.id}`}
-            className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-1 py-4 transition-colors hover:bg-card md:grid-cols-[6rem_1fr_11rem_9rem_5rem]"
+            className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-1 py-4 transition-colors hover:bg-card md:grid-cols-[6rem_minmax(0,1fr)_10rem_5rem]"
           >
             <span className="font-mono text-xs text-muted md:order-none">{w.ref}</span>
             <span className="col-span-2 min-w-0 md:col-span-1">
               <span className="block truncate text-[15px] font-medium">{w.title}</span>
-              {w.description && <span className="block truncate text-sm text-muted">{w.description}</span>}
+              <span className="block truncate text-sm text-muted">
+                <span className="text-ink-soft">{formatGnot(w.amount)}</span> to <Address value={w.grantee} you={address} />
+              </span>
             </span>
             <span>
               <StatusBadge status={w.status} />
-            </span>
-            <span className="hidden text-xs text-muted md:block">
-              by <Address value={w.creator} you={address} />
             </span>
             <span className="text-right text-xs text-muted">{timeAgo(w.createdTime)}</span>
           </Link>

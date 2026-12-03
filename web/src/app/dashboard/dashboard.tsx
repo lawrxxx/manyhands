@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ActivityRows, WorkflowRows } from "@/components/lists";
 import { ButtonLink, Card, EmptyState, ErrorNote, Eyebrow, PageHeader, Skeleton } from "@/components/ui";
 import { useActivity, useStats, useWorkflows } from "@/lib/hooks";
+import { formatGnot } from "@/lib/manyhands";
 
 export function Dashboard() {
   const stats = useStats();
@@ -11,22 +12,30 @@ export function Dashboard() {
   const activity = useActivity(0, 10);
   const error = stats.error || workflows.error || activity.error;
 
-  const cards: { label: string; value?: number; note: string; href?: string }[] = [
-    { label: "Total workflows", value: stats.data?.total, note: "Registered in realm A" },
-    { label: "Pending", value: stats.data?.awaitingVerification, note: "Awaiting verification", href: "/verify" },
-    { label: "Approved", value: stats.data?.approved, note: "Ready to complete", href: "/complete" },
-    { label: "Completed", value: stats.data?.completed, note: "Closed by realm C" },
+  const s = stats.data;
+  const cards: { label: string; value?: string | number; note: string; href?: string }[] = [
+    { label: "Milestones", value: s?.total, note: "Funded in realm A" },
+    { label: "Awaiting review", value: s?.awaitingVerification, note: "Waiting for a reviewer", href: "/verify" },
+    { label: "Approved", value: s?.approved, note: "Ready for the grantee to claim", href: "/complete" },
+    { label: "Paid out", value: s?.completed, note: s ? `${formatGnot(s.paidOut)} to grantees` : "Paid by realm A" },
   ];
+  // The registry's bookkeeping must match its actual bank balance.
+  const backed = s ? s.holdings >= s.escrowed : undefined;
 
   return (
     <>
       <PageHeader
         eyebrow="Dashboard"
         title="Everything on-chain, at a glance."
-        actions={<ButtonLink href="/create">Create workflow</ButtonLink>}
+        actions={<ButtonLink href="/create">Fund a milestone</ButtonLink>}
       >
         Figures are read live from the registry realm and refresh every few seconds.
-        {stats.data && stats.data.rejected > 0 && <> {stats.data.rejected} rejected so far.</>}
+        {s && s.rejected > 0 && (
+          <>
+            {" "}
+            {s.rejected} rejected so far, {formatGnot(s.refunded)} refunded to funders.
+          </>
+        )}
       </PageHeader>
 
       {error && (
@@ -56,10 +65,27 @@ export function Dashboard() {
         })}
       </section>
 
+      <section className="mt-3">
+        <Card className="flex flex-col gap-2 p-5 text-sm md:flex-row md:items-center md:justify-between">
+          <p>
+            <span className="text-muted">In escrow (registry&apos;s record): </span>
+            <span className="font-medium tabular-nums">{s ? formatGnot(s.escrowed) : "…"}</span>
+            <span className="mx-3 text-line-strong">·</span>
+            <span className="text-muted">Registry&apos;s bank balance: </span>
+            <span className="font-medium tabular-nums">{s ? formatGnot(s.holdings) : "…"}</span>
+          </p>
+          {backed !== undefined && (
+            <p className={backed ? "text-ok" : "text-bad"}>
+              {backed ? "✓ Every escrowed grant is backed by coins held on-chain" : "Balance below escrow"}
+            </p>
+          )}
+        </Card>
+      </section>
+
       <div className="mt-14 grid gap-12 lg:grid-cols-[1.3fr_1fr]">
         <section>
           <div className="mb-4 flex items-baseline justify-between">
-            <Eyebrow>Recent workflows</Eyebrow>
+            <Eyebrow>Recent milestones</Eyebrow>
             <Link href="/activity" className="text-xs text-muted hover:text-ink">
               Full history →
             </Link>
@@ -67,9 +93,9 @@ export function Dashboard() {
           <WorkflowRows
             items={workflows.data}
             empty={
-              <EmptyState title="No workflows yet">
+              <EmptyState title="No milestones yet">
                 <Link href="/create" className="underline">
-                  Create the first one
+                  Fund the first one
                 </Link>
                 .
               </EmptyState>

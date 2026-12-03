@@ -43,8 +43,9 @@ async function installWalletShim(page, { chainId, remote }) {
     }
     const args = ["maketx", "call", "-pkgpath", msg.pkg_path, "-func", msg.func];
     for (const a of msg.args) args.push("-args", a);
+    if (msg.send) args.push("-send", msg.send);
     args.push(
-      "-gas-fee", "2000000ugnot", "-gas-wanted", "20000000",
+      "-gas-fee", "2000000ugnot", "-gas-wanted", "30000000",
       "-chainid", chainId, "-remote", remote, "-broadcast", "-insecure-password-stdin", wallet.key,
     );
     const r = await run(args);

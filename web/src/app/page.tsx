@@ -7,35 +7,47 @@ const REALMS = [
     letter: "A",
     name: "Registry",
     path: realms.registry,
-    role: "Keeps the record",
-    does: ["Creates the workflow and gives it an id", "Records who created it and who verifies it", "Holds the one true status"],
-    refuses: "Status changes from anyone except realms B and C.",
+    role: "Holds the money",
+    does: [
+      "Records the milestone, its funder, grantee and reviewer",
+      "Holds the grant in escrow, in its own address",
+      "Pays the grantee or refunds the funder, only when B or C says so",
+    ],
+    refuses: "Any status change or payout that does not come from realm B or C.",
   },
   {
     letter: "B",
     name: "Verification",
     path: realms.verification,
-    role: "Makes the decision",
-    does: ["Checks the workflow exists and is waiting", "Checks the caller is the assigned verifier", "Stores the decision, then tells the registry"],
-    refuses: "Unknown workflows, the wrong person, a second decision.",
+    role: "Reviews the work",
+    does: [
+      "Checks the milestone exists and is waiting for review",
+      "Checks the caller is the reviewer the funder named",
+      "Stores the decision, then tells the registry",
+    ],
+    refuses: "Unknown milestones, the wrong reviewer, a second decision.",
   },
   {
     letter: "C",
     name: "Completion",
     path: realms.completion,
-    role: "Closes it out",
-    does: ["Reads realm B's decision and realm A's status", "Checks the caller is the creator", "Records completion, then tells the registry"],
-    refuses: "Anything not approved, and anything already completed.",
+    role: "Releases the grant",
+    does: [
+      "Reads realm B's decision and realm A's status",
+      "Checks the caller is the grantee",
+      "Records the payout, then tells the registry to pay",
+    ],
+    refuses: "Anything not approved, and anything already paid.",
   },
 ];
 
 const RULES = [
-  ["A workflow cannot be completed before it is approved.", "C"],
-  ["A workflow cannot be completed twice.", "C"],
-  ["An unknown workflow cannot be verified.", "B"],
-  ["Only the assigned verifier can approve or reject.", "B"],
-  ["Only the creator can complete their workflow.", "C"],
-  ["Nobody — no user, no other realm — can change a status without going through B or C.", "A"],
+  ["A grant cannot be paid out before the milestone is approved.", "C"],
+  ["A grant cannot be paid out twice.", "C"],
+  ["Only the reviewer the funder named can approve or reject.", "B"],
+  ["A rejected milestone refunds its funder, in the same transaction.", "A"],
+  ["Only the grantee can claim the payout.", "C"],
+  ["No user and no other realm can move escrowed funds or change a status without going through B or C.", "A"],
 ];
 
 export default function Home() {
@@ -50,13 +62,13 @@ export default function Home() {
             <em className="text-ink-soft">One shared outcome.</em>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-ink-soft">
-            manyhands splits one workflow across three separate programs on the gno.land blockchain. One registers it,
-            one verifies it, one completes it. Each keeps its own records, none can do another&apos;s job — and the chain
-            itself enforces the rules.
+            Grant milestone payouts on gno.land, split across three separate programs. A funder locks the grant in
+            escrow, a reviewer approves the work, the grantee claims the payout. No single party, and no single program,
+            can release the money alone. The chain enforces every rule.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <ButtonLink href="/create" className="h-11 px-5">
-              Create a workflow
+              Fund a milestone
             </ButtonLink>
             <ButtonLink href="/dashboard" variant="secondary" className="h-11 px-5">
               Open the dashboard
@@ -70,11 +82,12 @@ export default function Home() {
         <div className="mb-8 flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div>
             <Eyebrow className="mb-3">How it works</Eyebrow>
-            <h2 className="font-serif text-3xl tracking-tight md:text-4xl">Create → verify → complete</h2>
+            <h2 className="font-serif text-3xl tracking-tight md:text-4xl">Fund → review → pay out</h2>
           </div>
           <p className="max-w-md text-sm leading-relaxed text-muted">
             A <strong className="font-medium text-ink">realm</strong> is a program on gno.land with its own permanent
-            state, like a smart contract. Here, three realms each own one step.
+            state and its own address, like a smart contract. Here, three realms each own one step, and only realm A
+            ever holds the money.
           </p>
         </div>
 
@@ -125,8 +138,8 @@ export default function Home() {
 
         <p className="mt-6 max-w-3xl text-sm leading-relaxed text-muted">
           Each step is its own transaction, signed by the person whose turn it is. Inside a step the realms call each
-          other in the same transaction: realm B records its decision and calls realm A; if realm A refuses, the whole
-          step is undone, including what realm B wrote.
+          other in the same transaction: realm C records the payout and calls realm A, which sends the grant. If any
+          part refuses, the whole step is undone, including what the other realm wrote, and no coins move.
         </p>
       </section>
 
@@ -165,7 +178,7 @@ export default function Home() {
           <Card className="p-6">
             <h3 className="font-serif text-xl">2. Get test tokens</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Every action is a transaction that costs a little GNOT. On the {config.chainId} testnet it is free from
+              Every action is a transaction that costs a little GNOT, and grants are paid in GNOT. On the {config.chainId} testnet it is free from
               the{" "}
               <a href={config.faucetUrl} className="text-ink underline" target="_blank" rel="noreferrer">
                 faucet
@@ -174,10 +187,10 @@ export default function Home() {
             </p>
           </Card>
           <Card className="p-6">
-            <h3 className="font-serif text-xl">3. Run a workflow</h3>
+            <h3 className="font-serif text-xl">3. Fund a milestone</h3>
             <p className="mt-2 text-sm leading-relaxed text-muted">
-              Create one and name a verifier. They approve or reject it; once approved, you complete it. Every step
-              links to its transaction.
+              Lock a grant and name a grantee and a reviewer. The reviewer approves or rejects; once approved, the
+              grantee claims it. Every step links to its transaction.
             </p>
           </Card>
         </div>

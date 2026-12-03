@@ -2,21 +2,22 @@ import type { Metadata } from "next";
 import { Queue } from "@/components/queue";
 import { PageHeader } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Complete" };
+export const metadata: Metadata = { title: "Claim" };
 
 export default function Page() {
   return (
     <>
-      <PageHeader eyebrow="Complete · realm C" title="Approved and ready to close.">
-        The completion realm only completes a workflow that the verification realm approved and the registry agrees is
-        approved — and only once. The creator completes their own workflow.
+      <PageHeader eyebrow="Claim · realm C" title="Approved and ready to pay out.">
+        The completion realm only pays out a milestone that the verification realm approved and the registry agrees is
+        approved, and only once. The grantee claims it, and the registry releases the escrowed grant to them in the same
+        transaction.
       </PageHeader>
       <Queue
         status="approved"
-        mineLabel="Created by you"
-        role="creator"
-        emptyMine="None of your workflows is waiting to be completed."
-        emptyAll="No approved workflow is waiting to be completed."
+        mineLabel="Granted to you"
+        role="grantee"
+        emptyMine="No approved milestone is waiting for you to claim."
+        emptyAll="No approved milestone is waiting to be paid out."
       />
     </>
   );
