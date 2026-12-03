@@ -17,11 +17,11 @@ adduser erin  1000000000000ugnot
 
 gnoland start
 
-env NS=gno.land/r/$test1_user_addr/manyhands/v2
+env NS=gno.land/r/$test1_user_addr/manyhands/v3
 # $GAS below is expanded by scripts/test-integration.sh into the gas and chain-id flags.
 
 ## 1. deploy the shared package and the three realms (dependency order)
-gnokey maketx addpkg -pkgdir $WORK/pkgs/p/flow -pkgpath gno.land/p/$test1_user_addr/manyhands/v2/flow $GAS test1
+gnokey maketx addpkg -pkgdir $WORK/pkgs/p/flow -pkgpath gno.land/p/$test1_user_addr/manyhands/v3/flow $GAS test1
 stdout OK!
 gnokey maketx addpkg -pkgdir $WORK/pkgs/r/registry -pkgpath $NS/registry $GAS test1
 stdout OK!
@@ -32,7 +32,7 @@ stdout OK!
 
 ## 2. realm A: test1 funds a 5 GNOT milestone for dave, reviewed by bob.
 ## The grant is the call's send amount and is held by the registry realm.
-gnokey maketx call -pkgpath $NS/registry -func Create -args 'Milestone 1: testnet launch' -args 'Deploy and document v1' -args $dave_user_addr -args $bob_user_addr -send 5000000ugnot $GAS test1
+gnokey maketx call -pkgpath $NS/registry -func Create -args 'Milestone 1: testnet launch' -args 'Deploy and document v1' -args $dave_user_addr -args $bob_user_addr -args 30 -send 5000000ugnot $GAS test1
 stdout '\(1 int\)'
 stdout OK!
 gnokey query vm/qeval --data $NS'/registry.StatusOf(1)'
@@ -43,19 +43,33 @@ gnokey query vm/qeval --data $NS'/registry.Escrowed()'
 stdout '\(5000000 int64\)'
 
 ## 3. invalid input and invalid escrow are rejected on-chain
-! gnokey maketx call -pkgpath $NS/registry -func Create -args 'ab' -args '' -args $dave_user_addr -args $bob_user_addr -send 5000000ugnot -simulate skip $GAS test1
+! gnokey maketx call -pkgpath $NS/registry -func Create -args 'ab' -args '' -args $dave_user_addr -args $bob_user_addr -args 30 -send 5000000ugnot -simulate skip $GAS test1
 stderr 'title must be at least 3 characters'
-! gnokey maketx call -pkgpath $NS/registry -func Create -args 'Valid title' -args '' -args $dave_user_addr -args 'not-an-address' -send 5000000ugnot -simulate skip $GAS test1
+! gnokey maketx call -pkgpath $NS/registry -func Create -args 'Valid title' -args '' -args $dave_user_addr -args 'not-an-address' -args 30 -send 5000000ugnot -simulate skip $GAS test1
 stderr 'invalid reviewer address'
-! gnokey maketx call -pkgpath $NS/registry -func Create -args 'Unfunded milestone' -args '' -args $dave_user_addr -args $bob_user_addr -simulate skip $GAS test1
+! gnokey maketx call -pkgpath $NS/registry -func Create -args 'Unfunded milestone' -args '' -args $dave_user_addr -args $bob_user_addr -args 30 -simulate skip $GAS test1
 stderr 'send the grant as a single ugnot amount'
-! gnokey maketx call -pkgpath $NS/registry -func Create -args 'Tiny milestone' -args '' -args $dave_user_addr -args $bob_user_addr -send 999ugnot -simulate skip $GAS test1
+! gnokey maketx call -pkgpath $NS/registry -func Create -args 'Tiny milestone' -args '' -args $dave_user_addr -args $bob_user_addr -args 30 -send 999ugnot -simulate skip $GAS test1
 stderr 'grant too small'
 ## creating through a script (MsgRun) is refused: the escrow must come from a direct call
 ! gnokey maketx run -send 5000000ugnot -simulate skip $GAS test1 $WORK/run/create_via_run.gno
 stderr 'invalid non-origin call|must be created directly by the funder'
 gnokey query vm/qeval --data $NS'/registry.Count()'
 stdout '\(1 int\)'
+
+## 3b. reclaim: only the funder, only after the review deadline (30 days here)
+! gnokey maketx call -pkgpath $NS/registry -func Reclaim -args 1 -simulate skip $GAS carol
+stderr 'unauthorized: only the funder can reclaim this grant'
+! gnokey maketx call -pkgpath $NS/registry -func Reclaim -args 1 -simulate skip $GAS dave
+stderr 'unauthorized: only the funder can reclaim this grant'
+! gnokey maketx call -pkgpath $NS/registry -func Reclaim -args 1 -simulate skip $GAS test1
+stderr 'is still within its review deadline'
+! gnokey maketx call -pkgpath $NS/registry -func Create -args 'No deadline' -args '' -args $dave_user_addr -args $bob_user_addr -args 0 -send 5000000ugnot -simulate skip $GAS test1
+stderr 'review deadline must be between 1 and 365 days'
+
+## markdown in user text is escaped on the gnoweb page
+gnokey query vm/qrender --data $NS'/registry:1'
+stdout 'MS-0001: Milestone 1: testnet launch'
 
 ## 4. realm C refuses to complete before realm B approved
 ! gnokey maketx call -pkgpath $NS/completion -func Complete -args 1 -simulate skip $GAS carol
@@ -69,15 +83,15 @@ stderr 'unauthorized: only the assigned reviewer'
 
 ## 6. nobody can skip realm B by calling realm A directly: not a user...
 ! gnokey maketx call -pkgpath $NS/registry -func RecordVerification -args 1 -args true -args $bob_user_addr -simulate skip $GAS bob
-stderr 'unauthorized: only gno.land/r/[a-z0-9]+/manyhands/v2/verification may call this'
+stderr 'unauthorized: only gno.land/r/[a-z0-9]+/manyhands/v3/verification may call this'
 
 ## ...and not another realm (carol deploys one that tries)
 gnokey maketx addpkg -pkgdir $WORK/attacker -pkgpath gno.land/r/$carol_user_addr/attacker $GAS carol
 stdout OK!
 ! gnokey maketx call -pkgpath gno.land/r/$carol_user_addr/attacker -func ForgeApproval -args 1 -args $bob_user_addr -simulate skip $GAS carol
-stderr 'unauthorized: only gno.land/r/[a-z0-9]+/manyhands/v2/verification may call this, got gno.land/r/[a-z0-9]+/attacker'
+stderr 'unauthorized: only gno.land/r/[a-z0-9]+/manyhands/v3/verification may call this, got gno.land/r/[a-z0-9]+/attacker'
 ! gnokey maketx call -pkgpath gno.land/r/$carol_user_addr/attacker -func ForgeCompletion -args 1 -simulate skip $GAS carol
-stderr 'unauthorized: only gno.land/r/[a-z0-9]+/manyhands/v2/completion may call this, got gno.land/r/[a-z0-9]+/attacker'
+stderr 'unauthorized: only gno.land/r/[a-z0-9]+/manyhands/v3/completion may call this, got gno.land/r/[a-z0-9]+/attacker'
 
 ## every failed attempt left all three realms untouched
 gnokey query vm/qeval --data $NS'/registry.StatusOf(1)'
@@ -118,10 +132,11 @@ stderr 'unauthorized: only the grantee can complete this milestone'
 stderr 'unauthorized: only the grantee can complete this milestone'
 gnokey maketx call -pkgpath $NS/completion -func Complete -args 1 $GAS dave
 stdout OK!
-## dave: 1000000000000 - 2000000 (fee) - 245000 (storage deposit for the
-## completion records) + 5000000 (grant)
+## dave: 1000000000000 - 2000000 (fee for his refused Reclaim in 3b; a failed
+## transaction still pays gas) - 2000000 (fee) - 245000 (storage deposit for
+## the completion records) + 5000000 (grant)
 gnokey query bank/balances/$dave_user_addr
-stdout '"1000002755000ugnot"'
+stdout '"1000000755000ugnot"'
 gnokey query vm/qeval --data $NS'/registry.Holdings()'
 stdout '\(0 int64\)'
 gnokey query vm/qeval --data $NS'/registry.StatusOf(1)'
@@ -131,14 +146,18 @@ stdout 'true bool'
 ! gnokey maketx call -pkgpath $NS/completion -func Complete -args 1 -simulate skip $GAS dave
 stderr 'is already completed'
 
+## a funder cannot reclaim a settled milestone
+! gnokey maketx call -pkgpath $NS/registry -func Reclaim -args 1 -simulate skip $GAS test1
+stderr 'can no longer be reclaimed \(status: completed\)'
+
 ## 10. rejection path: erin funds 2 GNOT; bob rejects; erin is refunded in the
 ## same transaction, and the milestone can never be completed
-gnokey maketx call -pkgpath $NS/registry -func Create -args 'Milestone 2: audit' -args 'External audit report' -args $dave_user_addr -args $bob_user_addr -send 2000000ugnot $GAS erin
+gnokey maketx call -pkgpath $NS/registry -func Create -args 'Milestone 2: audit' -args 'External audit report' -args $dave_user_addr -args $bob_user_addr -args 30 -send 2000000ugnot $GAS erin
 stdout '\(2 int\)'
-## erin: 1000000000000 - 2000000 (fee) - 292700 (storage deposit for the new
+## erin: 1000000000000 - 2000000 (fee) - 296600 (storage deposit for the new
 ## milestone) - 2000000 (grant)
 gnokey query bank/balances/$erin_user_addr
-stdout '"999995707300ugnot"'
+stdout '"999995703400ugnot"'
 ! gnokey maketx call -pkgpath $NS/verification -func Reject -args 2 -args '' -simulate skip $GAS bob
 stderr 'a rejection reason is required'
 gnokey maketx call -pkgpath $NS/verification -func Reject -args 2 -args 'missing audit report' $GAS bob
@@ -147,7 +166,7 @@ gnokey query vm/qeval --data $NS'/registry.StatusOf(2)'
 stdout '"rejected" string'
 ## erin got exactly the 2 GNOT back (bob paid the fee for the rejection)
 gnokey query bank/balances/$erin_user_addr
-stdout '"999997707300ugnot"'
+stdout '"999997703400ugnot"'
 gnokey query vm/qeval --data $NS'/registry.Holdings()'
 stdout '\(0 int64\)'
 ! gnokey maketx call -pkgpath $NS/completion -func Complete -args 2 -simulate skip $GAS carol
@@ -155,10 +174,17 @@ stderr 'has not been approved by the verification realm'
 
 ## 11. final state, as the frontend reads it
 gnokey query vm/qeval --data $NS'/registry.StatsJSON()'
-stdout 'total\\":2,\\"awaitingVerification\\":0,\\"approved\\":0,\\"rejected\\":1,\\"completed\\":1'
+stdout 'total\\":2,\\"awaitingVerification\\":0,\\"approved\\":0,\\"rejected\\":1,\\"completed\\":1,\\"reclaimed\\":0'
 stdout 'escrowed\\":0,\\"holdings\\":0,\\"paidOut\\":5000000,\\"refunded\\":2000000'
 gnokey query vm/qrender --data $NS'/registry:'
 stdout 'manyhands · grant milestone registry'
+
+## 12. user text is escaped on gnoweb: a title cannot fake a status or a link
+gnokey maketx call -pkgpath $NS/registry -func Create -args '**APPROVED** [click](https://evil.example)' -args '' -args $dave_user_addr -args $bob_user_addr -args 30 -send 1000ugnot $GAS test1
+stdout '\(3 int\)'
+gnokey query vm/qrender --data $NS'/registry:3'
+stdout '\\\*\\\*APPROVED\\\*\\\* \\\[click\\\]\\\(https://evil\\\.example\\\)'
+! stdout '\[click\]\(https'
 
 -- attacker/gnomod.toml --
 module = "gno.land/r/attacker"
@@ -169,7 +195,7 @@ gno = "0.9"
 // calling the registry's privileged functions itself.
 package attacker
 
-import "gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/manyhands/v2/registry"
+import "gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/manyhands/v3/registry"
 
 func ForgeApproval(cur realm, id int, verifier address) {
 	registry.RecordVerification(cross(cur), id, true, verifier)
@@ -182,16 +208,16 @@ func ForgeCompletion(cur realm, id int) {
 -- run/create_via_run.gno --
 package main
 
-import "gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/manyhands/v2/registry"
+import "gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/manyhands/v3/registry"
 
 func main(cur realm) {
-	registry.Create(cross(cur), "Funded via a script", "", address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"), address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"))
+	registry.Create(cross(cur), "Funded via a script", "", address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"), address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5"), 30)
 }
 
 -- run/approve_then_fail.gno --
 package main
 
-import "gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/manyhands/v2/verification"
+import "gno.land/r/g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5/manyhands/v3/verification"
 
 func main(cur realm) {
 	verification.Approve(cross(cur), 1, "approved inside a transaction that fails")

@@ -41,6 +41,7 @@ const KIND_STYLE: Record<Activity["kind"], string> = {
   approved: "text-ok",
   rejected: "text-plum",
   completed: "text-forest",
+  reclaimed: "text-plum",
 };
 
 const ACTIVITY_WHO: Record<Activity["kind"], string> = {
@@ -48,6 +49,7 @@ const ACTIVITY_WHO: Record<Activity["kind"], string> = {
   approved: "reviewer",
   rejected: "reviewer",
   completed: "grantee",
+  reclaimed: "funder",
 };
 
 export function ActivityRows({

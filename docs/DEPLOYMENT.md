@@ -14,7 +14,7 @@ Taken from the gno.land docs for Onyx (gno v1.8.1):
   **gnoweb** `https://onyx.testnets.gno.land`.
 - **Namespaces are enforced.** You can only add packages under your own
   address: `gno.land/r/<your-g1-address>/...` and `gno.land/p/<your-g1-address>/...`.
-  `scripts/build.sh` uses `.../manyhands/v2/...`. Packages are immutable, so a
+  `scripts/build.sh` uses `.../manyhands/v3/...`. Packages are immutable, so a
   changed version needs a new `MANYHANDS_VERSION` and `NEXT_PUBLIC_MANYHANDS_VERSION`.
   `scripts/build.sh` rewrites the `manyhands` paths for this.
 - **New code starts inert.** A package is enabled shortly after `addpkg` once
@@ -70,12 +70,12 @@ The script:
 environment, for example if the gas floor has risen.
 
 Check the result in a browser:
-`https://onyx.testnets.gno.land/r/<g1-address>/manyhands/v2/registry`
+`https://onyx.testnets.gno.land/r/<g1-address>/manyhands/v3/registry`
 
 Or from the command line:
 
 ```bash
-gnokey query vm/qeval -data 'gno.land/r/<g1-address>/manyhands/v2/registry.StatsJSON()' -remote https://rpc.onyx.testnets.gno.land:443
+gnokey query vm/qeval -data 'gno.land/r/<g1-address>/manyhands/v3/registry.StatsJSON()' -remote https://rpc.onyx.testnets.gno.land:443
 ```
 
 The packages can't be redeployed to the same path. To ship a change, deploy
@@ -110,7 +110,10 @@ Use three accounts: funder, reviewer and grantee.
 
 1. As the funder, connect and fund a milestone with a small grant, naming the
    reviewer and the grantee.
-2. Click **Send it anyway** on the completion card: realm C must refuse.
+2. As the funder, check the milestone page offers no approve or claim action.
+   To see the chain refuse, call `completion.Complete` with gnokey from the
+   funder key: realm C must refuse. `registry.Reclaim` must also refuse
+   ("still within its review deadline").
 3. As the reviewer, approve it.
 4. As the grantee, claim it. The grantee's balance rises by the grant, and the
    dashboard shows escrow 0 and a backed balance.

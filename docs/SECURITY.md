@@ -11,7 +11,9 @@ and `tests/integration/manyhands.txtar`:
 - A workflow can't be verified twice, or once it is rejected or completed.
 - An unknown workflow id can't be verified or completed.
 - Only the verifier named at creation can approve or reject.
-- Only the creator can complete.
+- Only the grantee can complete (claim).
+- Only the funder can reclaim, only while the milestone awaits review, and only
+  after its review deadline has passed.
 - Only realm B can change a status to approved or rejected, and only realm C can
   change it to completed. The registry checks `cur.Previous().PkgPath()`. Users
   and other realms are refused, including a deployed attacker realm in the
@@ -54,11 +56,22 @@ the people involved, outside the chain.
 **Everything is public.** Titles, descriptions, notes and addresses are stored in
 realm state, which anyone can read. Don't put private data in a workflow.
 
-**No cancel, reassignment or expiry.** If the reviewer never acts, the grant stays
-in escrow; only the reviewer's rejection returns it. A verifier can't be changed, and a workflow
-waiting for a verifier who never acts stays pending forever. This keeps the
-state machine small. Adding either one would need its own authorisation rule
-in the registry.
+**Review deadline, no reassignment.** Each grant sets a review deadline of 1 to
+365 days. If the reviewer has not decided by then, the funder can call
+`Reclaim` and the full grant returns to them. Before the deadline nobody can
+cancel. A reviewer can't be changed. Once approved, a grant can no longer be
+reclaimed; it waits for the grantee to claim.
+
+**Self-dealing is allowed.** Nothing stops one address being funder, reviewer
+and grantee. The create form warns about it; the chain does not refuse it.
+
+**Rendered text is escaped.** Titles, descriptions and notes are passed through
+`flow.MarkdownEscape` before realm `Render` output, so they can't inject links
+or formatting into gnoweb.
+
+**Testing note.** In gno filetests, `testing.SetRealm` inside closures doesn't
+change the caller, so "wrong user" checks (reclaim by a non-funder, etc.) are
+covered by the txtar integration test on a real node instead.
 
 **Realm paths are fixed at build time.** The registry trusts the B and C paths
 compiled into it by `scripts/build.sh`. Deploying a different B or C requires a
@@ -69,6 +82,11 @@ functions page and cap at 50 items per call, but a high-volume deployment
 would want an AVL tree for state.
 
 ## Web app
+
+- The `/api/rpc` proxy only forwards `vm/qeval_json` reads of the manyhands
+  query functions; anything else gets 400 "query not allowed".
+- Actions are only shown to the account allowed to take them. A send that the
+  network hasn't confirmed yet is shown as "Still processing", never as done.
 
 - No keys or secrets are in the frontend. Transactions are signed in the user's
   Adena wallet. Only `NEXT_PUBLIC_*` configuration (chain id, RPC URL,

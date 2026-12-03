@@ -4,7 +4,7 @@
 #   scripts/build.sh <namespace> [outdir]
 #
 # MANYHANDS_VERSION (default v2) is added to every path, e.g.
-# gno.land/r/<g1...>/manyhands/v2/registry. Published packages are
+# gno.land/r/<g1...>/manyhands/v3/registry. Published packages are
 # immutable, so a new version of the realms needs new paths.
 #
 # Source code lives under the placeholder paths gno.land/{p,r}/manyhands/...
@@ -18,7 +18,7 @@ set -euo pipefail
 NS="${1:?usage: scripts/build.sh <namespace> [outdir]}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="${2:-$ROOT/build/$NS}"
-VERSION="${MANYHANDS_VERSION:-v2}"
+VERSION="${MANYHANDS_VERSION:-v3}"
 
 if [[ ! "$NS" =~ ^[a-z0-9_]+$ ]]; then
   echo "invalid namespace: $NS" >&2

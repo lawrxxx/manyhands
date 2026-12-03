@@ -61,3 +61,28 @@ func TestJSONString(t *testing.T) {
 		t.Errorf("got %s", got)
 	}
 }
+
+func TestReclaimTransition(t *testing.T) {
+	if !CanTransition(StatusAwaitingVerification, StatusReclaimed) {
+		t.Fatal("awaiting -> reclaimed must be allowed")
+	}
+	for _, from := range []string{StatusApproved, StatusRejected, StatusCompleted, StatusReclaimed} {
+		if CanTransition(from, StatusReclaimed) {
+			t.Fatalf("%s -> reclaimed must be refused", from)
+		}
+	}
+	if CanTransition(StatusReclaimed, StatusApproved) || CanTransition(StatusReclaimed, StatusCompleted) {
+		t.Fatal("reclaimed must be terminal")
+	}
+}
+
+func TestMarkdownEscape(t *testing.T) {
+	got := MarkdownEscape("**APPROVED** [x](https://e.example)")
+	want := `\*\*APPROVED\*\* \[x\]\(https://e\.example\)`
+	if got != want {
+		t.Fatalf("got %q want %q", got, want)
+	}
+	if MarkdownEscape("plain words") != "plain words" {
+		t.Fatal("plain text must be unchanged")
+	}
+}

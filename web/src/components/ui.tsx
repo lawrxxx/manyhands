@@ -13,13 +13,7 @@ const STATUS_STYLE: Record<Status, string> = {
   approved: "bg-ok-bg text-ok",
   rejected: "bg-plum text-cream",
   completed: "bg-done-bg text-done",
-};
-
-const STATUS_DOT: Record<Status, string> = {
-  awaiting_verification: "bg-wait",
-  approved: "bg-ok",
-  rejected: "bg-bad",
-  completed: "bg-done",
+  reclaimed: "bg-plum text-cream",
 };
 
 export function StatusBadge({ status }: { status: Status }) {

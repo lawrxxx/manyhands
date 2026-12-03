@@ -18,6 +18,8 @@ const MIN_TITLE = 3;
 const MAX_TITLE = 80;
 const MAX_DESC = 280;
 const MIN_GRANT_UGNOT = 1000;
+const MIN_DAYS = 1;
+const MAX_DAYS = 365;
 const ADDRESS_RE = /^g1[02-9ac-hj-np-z]{38}$/;
 const CONTROL_RE = /[\u0000-\u001f\u007f]/;
 
@@ -35,6 +37,7 @@ export function CreateForm() {
   const [amount, setAmount] = useState("");
   const [who, setWho] = useState<"self" | "other">("other");
   const [verifier, setVerifier] = useState("");
+  const [days, setDays] = useState("30");
   const [touched, setTouched] = useState(false);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [agreed, setAgreed] = useState(false);
@@ -74,11 +77,18 @@ export function CreateForm() {
         ? "Connect your wallet to name yourself as reviewer."
         : "Enter the reviewer's wallet address. It starts with g1."
       : null,
+    days: /^\d+$/.test(days.trim()) && Number(days) >= MIN_DAYS && Number(days) <= MAX_DAYS
+      ? null
+      : `Enter a whole number of days from ${MIN_DAYS} to ${MAX_DAYS}.`,
   };
-  const valid = !errors.title && !errors.description && !errors.grantee && !errors.amount && !errors.verifier;
+  const valid =
+    !errors.title && !errors.description && !errors.grantee && !errors.amount && !errors.verifier && !errors.days;
 
   const step1ok = !errors.title && !errors.description && !errors.amount;
-  const step2ok = !errors.grantee && !errors.verifier;
+  const step2ok = !errors.grantee && !errors.verifier && !errors.days;
+  const reviewDays = Number(days.trim());
+  const selfReview = !!address && verifierAddr === address;
+  const selfPaid = !!address && granteeAddr === address;
   const show = (k: keyof typeof errors) => (touched ? errors[k] : null);
 
   function next() {
@@ -102,7 +112,7 @@ export function CreateForm() {
         callRealm(
           realms.registry,
           "Create",
-          [title.trim(), description.trim(), granteeAddr, verifierAddr],
+          [title.trim(), description.trim(), granteeAddr, verifierAddr, String(reviewDays)],
           `${ugnot}ugnot`,
         ),
       `Your grant of ${formatGnot(ugnot)} is deposited and held safely.`,
@@ -114,7 +124,7 @@ export function CreateForm() {
     );
   }
 
-  const locked = tx.busy || tx.state.phase === "success";
+  const locked = tx.busy || tx.pending || tx.state.phase === "success";
   const STEPS = ["Details", "People", "Confirm"];
 
   return (
@@ -223,7 +233,7 @@ export function CreateForm() {
                 <legend className="mb-1 text-base font-bold text-forest">Reviewer</legend>
                 <p className="mb-3 text-sm text-ink-soft">
                   The person who checks the work. Only they can approve it (releasing the payment) or reject it
-                  (refunding you). Pick someone you trust to respond, there is no cancel.
+                  (refunding you). Pick someone you trust to respond.
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <Choice checked={who === "other"} onChange={() => setWho("other")} title="Someone else">
@@ -250,6 +260,20 @@ export function CreateForm() {
                 )}
                 {show("verifier") && <p className="mt-1.5 text-sm text-bad">{show("verifier")}</p>}
               </fieldset>
+
+              <Field id="days" label="Review deadline, in days" error={show("days")}>
+                <p className="mb-2 text-sm text-ink-soft">
+                  If the reviewer hasn&apos;t approved or rejected the work by then, you can take the grant back.
+                </p>
+                <input
+                  id="days"
+                  inputMode="numeric"
+                  value={days}
+                  onChange={(e) => setDays(e.target.value)}
+                  className={cx(inputClass(!!show("days")), "max-w-40")}
+                  autoComplete="off"
+                />
+              </Field>
             </div>
           )}
 
@@ -271,11 +295,31 @@ export function CreateForm() {
                     <span className="text-sm break-all">{verifierAddr}</span>
                     {verifierAddr === address && <span className="ml-1 text-muted">(you)</span>}
                   </Summary>
+                  <Summary label="Review deadline">
+                    {reviewDays} {reviewDays === 1 ? "day" : "days"}, until {deadlineDate(reviewDays)}
+                  </Summary>
                   <Summary label="Network">
                     {config.chainName} ({config.chainId})
                   </Summary>
                 </dl>
               </Card>
+
+              {(selfReview || selfPaid) && (
+                <div role="note" className="bg-card p-4 text-sm text-forest">
+                  <p className="font-bold">
+                    {selfReview && selfPaid
+                      ? "You are the funder, the reviewer and the grantee."
+                      : selfReview
+                        ? "You are both the funder and the reviewer."
+                        : "You are both the funder and the grantee."}
+                  </p>
+                  <p className="mt-1">
+                    {selfReview
+                      ? "You would approve your own grant, so nobody independent checks the work. That's fine for a test, not for a real grant."
+                      : "The payment would come back to you if approved."}
+                  </p>
+                </div>
+              )}
 
               <label className="flex cursor-pointer gap-3 bg-butter p-4 text-sm">
                 <input
@@ -287,7 +331,8 @@ export function CreateForm() {
                 />
                 <span className="text-ink-soft">
                   I understand {formatGnot(ugnot)} will be held until the reviewer decides. It is paid to the grantee if
-                  approved, or returned to me if rejected. There is no cancel, and these details are public.
+                  approved, or returned to me if rejected. If there is no decision within {reviewDays}{" "}
+                  {reviewDays === 1 ? "day" : "days"}, I can take it back. These details are public.
                 </span>
               </label>
               {touched && !agreed && <p className="-mt-3 text-sm text-bad">Please confirm before depositing.</p>}
@@ -299,7 +344,7 @@ export function CreateForm() {
                   </p>
                   <p>
                     <span className="text-muted">args</span> &quot;{title.trim()}&quot;, &quot;{description.trim()}&quot;,{" "}
-                    {granteeAddr}, {verifierAddr}
+                    {granteeAddr}, {verifierAddr}, {reviewDays}
                   </p>
                   <p>
                     <span className="text-muted">send</span> {Number.isFinite(ugnot) ? ugnot : "?"}ugnot
@@ -357,7 +402,7 @@ export function CreateForm() {
               </li>
               <li>
                 <span className="font-bold text-forest">2. The reviewer decides.</span> Approve releases it to the
-                grantee. Reject sends it straight back to you.
+                grantee. Reject sends it straight back to you. No decision by your deadline? You can take it back.
               </li>
               <li>
                 <span className="font-bold text-forest">3. The grantee claims.</span> Once approved, they claim the
@@ -378,6 +423,14 @@ function Summary({ label, children }: { label: string; children: React.ReactNode
       <dd className="min-w-0 text-forest sm:text-right">{children}</dd>
     </div>
   );
+}
+
+function deadlineDate(days: number) {
+  return new Date(Date.now() + days * 86_400_000).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 }
 
 function inputClass(invalid: boolean) {

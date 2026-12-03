@@ -38,7 +38,8 @@ type Workflow struct {
 	Grantee     address // receives the grant on completion
 	Verifier    address // the reviewer
 	Amount      int64   // grant in flow.Denom, held by this realm until paid or refunded
-	Settlement  string  // "", "paid" or "refunded"
+	Settlement  string  // "", "paid", "refunded" or "reclaimed"
+	ReviewBy    int64   // unix seconds; after this, an undecided grant can be reclaimed
 	Status      string
 	CreatedAt   int64 // block height
 	CreatedTime int64 // unix seconds (block time)
@@ -47,7 +48,7 @@ type Workflow struct {
 
 // Event is one entry of the registry's activity log.
 type Event struct {
-	Kind       string // "created", "approved", "rejected", "completed"
+	Kind       string // "created", "approved", "rejected", "completed", "reclaimed"
 	WorkflowID int
 	Actor      address // the user behind the action
 	Realm      string  // the realm that performed the change
@@ -61,16 +62,17 @@ var (
 
 	escrowed int64 // grants currently held, in flow.Denom
 	paidOut  int64 // grants paid to grantees
-	refunded int64 // grants returned to funders
+	refunded int64 // grants returned to funders (rejected or reclaimed)
 )
 
 // Create registers a new grant milestone and returns its id. It must be
 // called directly by the funder (not through another realm), with the grant
 // attached as the transaction's send amount: that is the escrow. The funder
 // names the grantee, who is paid on completion, and the reviewer (verifier),
-// who approves or rejects. Any of the three may be the same address, see
-// docs/SECURITY.md.
-func Create(cur realm, title, description string, grantee, verifier address) int {
+// who approves or rejects within reviewDays. If the reviewer has not decided
+// by then, the funder can Reclaim the grant. Any of the three may be the same
+// address, see docs/SECURITY.md.
+func Create(cur realm, title, description string, grantee, verifier address, reviewDays int) int {
 	flow.MustValid(flow.ValidateTitle(title))
 	flow.MustValid(flow.ValidateText("description", description, flow.MaxDescriptionLen))
 	if !grantee.IsValid() {
@@ -78,6 +80,10 @@ func Create(cur realm, title, description string, grantee, verifier address) int
 	}
 	if !verifier.IsValid() {
 		panic("invalid reviewer address: " + verifier.String())
+	}
+	if reviewDays < flow.MinReviewDays || reviewDays > flow.MaxReviewDays {
+		panic("review deadline must be between " + strconv.Itoa(flow.MinReviewDays) + " and " +
+			strconv.Itoa(flow.MaxReviewDays) + " days")
 	}
 	// The escrow is the coins sent with this call, so the call must come
 	// straight from the user: an intermediate realm could otherwise reuse
@@ -91,6 +97,7 @@ func Create(cur realm, title, description string, grantee, verifier address) int
 	creator := cur.Previous().Address()
 	id := len(workflows) + 1
 	h := runtime.ChainHeight()
+	now := time.Now().Unix()
 	workflows = append(workflows, &Workflow{
 		ID:          id,
 		Title:       strings.TrimSpace(title),
@@ -101,8 +108,9 @@ func Create(cur realm, title, description string, grantee, verifier address) int
 		Amount:      amount,
 		Status:      flow.StatusAwaitingVerification,
 		CreatedAt:   h,
-		CreatedTime: time.Now().Unix(),
+		CreatedTime: now,
 		UpdatedAt:   h,
+		ReviewBy:    now + int64(reviewDays)*86400,
 	})
 	escrowed += amount
 	logEvent("created", id, creator, cur.PkgPath())
@@ -111,8 +119,32 @@ func Create(cur realm, title, description string, grantee, verifier address) int
 		"creator", creator.String(),
 		"grantee", grantee.String(),
 		"verifier", verifier.String(),
-		"amount", strconv.FormatInt(amount, 10))
+		"amount", strconv.FormatInt(amount, 10),
+		"reviewBy", strconv.FormatInt(now+int64(reviewDays)*86400, 10))
 	return id
+}
+
+// Reclaim returns an undecided grant to its funder once the review deadline
+// has passed. Only the funder can call it, and only while the milestone is
+// still awaiting review: a reviewer's decision before that wins.
+func Reclaim(cur realm, id int) {
+	w := mustGet(id)
+	caller := cur.Previous().Address()
+	if caller != w.Creator {
+		panic("unauthorized: only the funder can reclaim this grant")
+	}
+	if w.Status != flow.StatusAwaitingVerification {
+		panic("milestone " + strconv.Itoa(id) + " can no longer be reclaimed (status: " + w.Status + ")")
+	}
+	if time.Now().Unix() <= w.ReviewBy {
+		panic("milestone " + strconv.Itoa(id) + " is still within its review deadline")
+	}
+	flow.AssertTransition(w.Status, flow.StatusReclaimed)
+	w.Status = flow.StatusReclaimed
+	w.UpdatedAt = runtime.ChainHeight()
+	logEvent(flow.StatusReclaimed, id, caller, cur.PkgPath())
+	chain.Emit("WorkflowReclaimed", "id", strconv.Itoa(id))
+	release(cur, w, w.Creator, "reclaimed")
 }
 
 // RecordVerification is called by the verification realm only, with the
@@ -168,6 +200,8 @@ func VerifierOf(id int) address { return mustGet(id).Verifier }
 func GranteeOf(id int) address { return mustGet(id).Grantee }
 
 func AmountOf(id int) int64 { return mustGet(id).Amount }
+
+func ReviewByOf(id int) int64 { return mustGet(id).ReviewBy }
 
 // Escrowed returns the total of grants currently held in escrow, by this
 // realm's own bookkeeping.

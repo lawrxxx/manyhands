@@ -16,7 +16,7 @@ No single party, and no single realm, can release the money alone. The
 registry pays out or refunds only when realm B or C tells it to, through real
 cross-realm calls, in the same transaction as the status change.
 
-![Milestone page: realm C refuses to pay out a milestone that realm B has not approved](docs/screenshots/03-rejected-before-approval.png)
+![Milestone page: the grant is held until review, with the review deadline shown](docs/screenshots/03-awaiting-review.png)
 
 ## How it works
 
@@ -66,7 +66,7 @@ docs/                  architecture, security, development, deployment, submissi
 | Realms and cross-realm calls | done; tested with filetests and on a real node |
 | Web app (Adena, live chain reads, tx refs) | done; 24-step e2e passes on local gnodev |
 | Deploy script | done; tested against local gnodev |
-| Onyx deployment | v2 (escrow) deployed under `g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/v2`; smoke-tested with real txs. Hashes in [docs/SUBMISSION.md](docs/SUBMISSION.md) |
+| Onyx deployment | v3 (escrow, review deadline, reclaim) deployed under `g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/v3`; smoke-tested with real txs. Hashes in [docs/SUBMISSION.md](docs/SUBMISSION.md) |
 | Vercel | live at https://manyhands-web.vercel.app |
 
 ## Run it
@@ -89,7 +89,7 @@ Deploy to Onyx and Vercel: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Screenshots
 
-Live on onyx-1: [registry on gnoweb](https://onyx.testnets.gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/v2/registry)
+Live on onyx-1: [registry on gnoweb](https://onyx.testnets.gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/v3/registry)
 
 
 From the e2e run against a local gnodev chain (`chain-id dev`); the data is
@@ -106,6 +106,7 @@ real local transactions, not Onyx.
 
 Participants are addresses; nobody's real-world identity is checked.
 "Approved" means the named reviewer signed an approval, not that any
-off-chain deliverable was checked. There is no cancel: if the reviewer never
-acts, the grant stays in escrow. All milestone data is public. Details are in
+off-chain deliverable was checked. Each grant has a review deadline
+(1 to 365 days); if the reviewer has not decided by then, the funder can take
+the grant back. All milestone data is public. Details are in
 [docs/SECURITY.md](docs/SECURITY.md).

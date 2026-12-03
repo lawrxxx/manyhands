@@ -29,7 +29,7 @@ const STAGES = [
 const PROTECTIONS = [
   ["Nobody can take the money early", "The grant can't be paid before the reviewer approves it, not by the funder, not by the grantee."],
   ["Only the right person can act", "Only the named reviewer can review. Only the named grantee can claim."],
-  ["Paid once, never twice", "Each milestone settles exactly once: paid to the grantee, or refunded to the funder."],
+  ["Paid once, never twice", "Each milestone settles exactly once: paid to the grantee, or returned to the funder."],
   ["Every coin is accounted for", "The money held always matches the grants waiting to be paid, and anyone can check it."],
 ];
 
@@ -96,8 +96,8 @@ export default function Home() {
           ))}
         </ul>
         <p className="mt-10 max-w-2xl text-sm text-butter">
-          One honest limit: there is no cancel button. If the reviewer never acts, the grant stays held. Choose a
-          reviewer you trust to respond.
+          Never stuck: you set a review deadline. If the reviewer hasn&apos;t decided by then, you can take the grant
+          back.
         </p>
       </section>
 

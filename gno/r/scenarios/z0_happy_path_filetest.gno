@@ -46,7 +46,7 @@ func main(cur realm) {
 	//    grantee, with Bob as reviewer.
 	deposit(alice, 5_000_000)
 	testing.SetRealm(testing.NewUserRealm(alice))
-	id := registry.Create(cross(cur), "Milestone 1: testnet launch", "Deploy and document v1", grantee, bob)
+	id := registry.Create(cross(cur), "Milestone 1: testnet launch", "Deploy and document v1", grantee, bob, 30)
 	println("A created:", id, registry.StatusOf(id), registry.CreatorOf(id) == alice, registry.VerifierOf(id) == bob, registry.GranteeOf(id) == grantee)
 	println("escrow:", registry.AmountOf(id), "| registry holds:", balance(registryAddr), "| Holdings():", registry.Holdings(), "| grantee has:", balance(grantee))
 	println("B has decision:", verification.HasDecision(id), "| C completed:", completion.IsCompleted(id))
@@ -80,6 +80,6 @@ func main(cur realm) {
 // C completed: true | A status: completed
 // registry holds: 0 | grantee has: 5000000
 // {"workflowId":1,"completedBy":"g1asqunlt68e9actkdwya7524znq7e2829s4ls6f","height":123,"time":1234567890}
-// {"id":1,"ref":"MS-0001","title":"Milestone 1: testnet launch","description":"Deploy and document v1","creator":"g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5","grantee":"g1asqunlt68e9actkdwya7524znq7e2829s4ls6f","verifier":"g1w4ek2u33ta047h6lta047h6lta047h6ldvdwpn","amount":5000000,"settlement":"paid","status":"completed","createdAt":123,"createdTime":1234567890,"updatedAt":123}
+// {"id":1,"ref":"MS-0001","title":"Milestone 1: testnet launch","description":"Deploy and document v1","creator":"g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5","grantee":"g1asqunlt68e9actkdwya7524znq7e2829s4ls6f","verifier":"g1w4ek2u33ta047h6lta047h6lta047h6ldvdwpn","amount":5000000,"settlement":"paid","status":"completed","createdAt":123,"createdTime":1234567890,"updatedAt":123,"reviewBy":1237159890}
 // [{"kind":"completed","workflowId":1,"actor":"g1asqunlt68e9actkdwya7524znq7e2829s4ls6f","realm":"gno.land/r/manyhands/completion","height":123,"time":1234567890},{"kind":"approved","workflowId":1,"actor":"g1w4ek2u33ta047h6lta047h6lta047h6ldvdwpn","realm":"gno.land/r/manyhands/verification","height":123,"time":1234567890},{"kind":"created","workflowId":1,"actor":"g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5","realm":"gno.land/r/manyhands/registry","height":123,"time":1234567890}]
-// {"total":1,"awaitingVerification":0,"approved":0,"rejected":0,"completed":1,"events":3,"escrowed":0,"holdings":0,"paidOut":5000000,"refunded":0}
+// {"total":1,"awaitingVerification":0,"approved":0,"rejected":0,"completed":1,"reclaimed":0,"events":3,"escrowed":0,"holdings":0,"paidOut":5000000,"refunded":0}

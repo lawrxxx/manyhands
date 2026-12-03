@@ -47,6 +47,7 @@ export type WalletErrorKind =
   | "realm_rejected"
   | "network"
   | "wrong_network"
+  | "pending"
   | "unknown";
 
 // A gno.land tx hash: base64 of a 32-byte sha256.
@@ -173,7 +174,9 @@ export async function callRealm(pkgPath: string, func: string, args: string[], s
     }
     await new Promise((r) => setTimeout(r, 1500));
   }
-  throw new WalletError("network", "The transaction was sent but could not be confirmed yet. Refresh in a moment.", hash);
+  // Not an error: the node accepted it but has not shown it in a block yet.
+  // It may still succeed, so the caller must not offer to send it again.
+  throw new WalletError("pending", "Sent, but the network has not confirmed it yet.", hash);
 }
 
 function classify(res: AdenaResponse<unknown>): WalletError {

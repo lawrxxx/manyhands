@@ -15,7 +15,7 @@ through real cross-realm calls.
  │ workflows[]        │◄─┤ decisions{id}       │  │ completions{id}    │
  │ events[]           │  │                     │  │                    │
  │ status machine     │  │ reads A: Exists,    │  │ reads A: Exists,   │
- │                    │  │ StatusOf, VerifierOf│  │ StatusOf, CreatorOf│
+ │                    │  │ StatusOf, VerifierOf│  │ StatusOf, GranteeOf│
  │ RecordVerification │◄─┼─ cross call ────────┘  │ reads B: IsApproved│
  │  (only B may call) │  │                        │                    │
  │ RecordCompletion   │◄─┼─────────── cross call ─┤                    │
@@ -35,8 +35,11 @@ through real cross-realm calls.
 | `gno.land/r/manyhands/verification` | realm B | one approve/reject decision per workflow |
 | `gno.land/r/manyhands/completion` | realm C | one completion record per workflow |
 
+Realm A also exposes `Reclaim(id)`: the funder takes the grant back once the
+review deadline has passed with no decision (status `reclaimed`).
+
 On Onyx these paths are deployed under the deployer's address,
-`gno.land/{p,r}/<g1addr>/manyhands/v2/...`. `scripts/build.sh` rewrites them.
+`gno.land/{p,r}/<g1addr>/manyhands/v3/...`. `scripts/build.sh` rewrites them.
 
 ## Status machine
 

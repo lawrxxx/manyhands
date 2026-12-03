@@ -25,7 +25,8 @@ func (w *Workflow) json() string {
 		`,"status":` + flow.JSONString(w.Status) +
 		`,"createdAt":` + strconv.FormatInt(w.CreatedAt, 10) +
 		`,"createdTime":` + strconv.FormatInt(w.CreatedTime, 10) +
-		`,"updatedAt":` + strconv.FormatInt(w.UpdatedAt, 10) + `}`
+		`,"updatedAt":` + strconv.FormatInt(w.UpdatedAt, 10) +
+		`,"reviewBy":` + strconv.FormatInt(w.ReviewBy, 10) + `}`
 }
 
 func (e *Event) json() string {
@@ -77,12 +78,13 @@ func EventsJSON(id, offset, limit int) string {
 
 // StatsJSON returns totals by status.
 func StatsJSON() string {
-	awaiting, approved, rejected, completed := counts()
+	awaiting, approved, rejected, completed, reclaimed := counts()
 	return `{"total":` + strconv.Itoa(len(workflows)) +
 		`,"awaitingVerification":` + strconv.Itoa(awaiting) +
 		`,"approved":` + strconv.Itoa(approved) +
 		`,"rejected":` + strconv.Itoa(rejected) +
 		`,"completed":` + strconv.Itoa(completed) +
+		`,"reclaimed":` + strconv.Itoa(reclaimed) +
 		`,"events":` + strconv.Itoa(len(events)) +
 		`,"escrowed":` + strconv.FormatInt(escrowed, 10) +
 		`,"holdings":` + strconv.FormatInt(Holdings(), 10) +
@@ -90,7 +92,7 @@ func StatsJSON() string {
 		`,"refunded":` + strconv.FormatInt(refunded, 10) + `}`
 }
 
-func counts() (awaiting, approved, rejected, completed int) {
+func counts() (awaiting, approved, rejected, completed, reclaimed int) {
 	for _, w := range workflows {
 		switch w.Status {
 		case flow.StatusAwaitingVerification:
@@ -101,6 +103,8 @@ func counts() (awaiting, approved, rejected, completed int) {
 			rejected++
 		case flow.StatusCompleted:
 			completed++
+		case flow.StatusReclaimed:
+			reclaimed++
 		}
 	}
 	return
@@ -125,8 +129,8 @@ func Render(path string) string {
 			return "# Milestone not found\n"
 		}
 		w := workflows[id-1]
-		return "# " + flow.FormatID(id) + " — " + w.Title + "\n\n" +
-			w.Description + "\n\n" +
+		return "# " + flow.FormatID(id) + ": " + flow.MarkdownEscape(w.Title) + "\n\n" +
+			flow.MarkdownEscape(w.Description) + "\n\n" +
 			"- status: **" + w.Status + "**\n" +
 			"- grant: " + gnot(w.Amount) + settlementNote(w) + "\n" +
 			"- funder: " + w.Creator.String() + "\n" +
@@ -134,17 +138,17 @@ func Render(path string) string {
 			"- reviewer: " + w.Verifier.String() + "\n" +
 			"- created at block " + strconv.FormatInt(w.CreatedAt, 10) + "\n"
 	}
-	awaiting, approved, rejected, completed := counts()
+	awaiting, approved, rejected, completed, reclaimed := counts()
 	var b strings.Builder
 	b.WriteString("# manyhands · grant milestone registry\n\n")
 	b.WriteString("Realm A. Records milestones, holds their grants in escrow and owns their status. Only the verification realm can approve or reject (a rejection refunds the funder); only the completion realm can complete (which pays the grantee).\n\n")
 	b.WriteString("In escrow: " + gnot(escrowed) + " · paid out: " + gnot(paidOut) + " · refunded: " + gnot(refunded) + "\n\n")
-	b.WriteString("| total | awaiting | approved | rejected | completed |\n|---|---|---|---|---|\n")
+	b.WriteString("| total | awaiting | approved | rejected | completed | reclaimed |\n|---|---|---|---|---|---|\n")
 	b.WriteString("| " + strconv.Itoa(len(workflows)) + " | " + strconv.Itoa(awaiting) + " | " +
-		strconv.Itoa(approved) + " | " + strconv.Itoa(rejected) + " | " + strconv.Itoa(completed) + " |\n\n")
+		strconv.Itoa(approved) + " | " + strconv.Itoa(rejected) + " | " + strconv.Itoa(completed) + " | " + strconv.Itoa(reclaimed) + " |\n\n")
 	for i := len(workflows) - 1; i >= 0 && i >= len(workflows)-20; i-- {
 		w := workflows[i]
-		b.WriteString("- [" + flow.FormatID(w.ID) + "](:" + strconv.Itoa(w.ID) + ") " + w.Title + " — " + gnot(w.Amount) + " — " + w.Status + "\n")
+		b.WriteString("- [" + flow.FormatID(w.ID) + "](:" + strconv.Itoa(w.ID) + ") " + flow.MarkdownEscape(w.Title) + ", " + gnot(w.Amount) + ", " + w.Status + "\n")
 	}
 	return b.String()
 }
@@ -166,6 +170,8 @@ func settlementNote(w *Workflow) string {
 		return " (paid to the grantee)"
 	case "refunded":
 		return " (refunded to the funder)"
+	case "reclaimed":
+		return " (reclaimed by the funder after the review deadline)"
 	}
 	return " (in escrow)"
 }

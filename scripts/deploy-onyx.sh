@@ -15,7 +15,7 @@
 #   GAS_WANTED   (30000000)
 #   GAS_FEE      (1000000ugnot)
 #   GNOKEY_ARGS  extra flags passed to every gnokey call
-#   MANYHANDS_VERSION (v2) path segment; published packages are immutable,
+#   MANYHANDS_VERSION (v3) path segment; published packages are immutable,
 #                so redeploying changed realms needs a new version
 set -euo pipefail
 
@@ -32,7 +32,7 @@ command -v gnokey >/dev/null || { echo "gnokey not found in PATH" >&2; exit 1; }
 ADDR="$(gnokey list "${EXTRA[@]}" | grep -E "\. ${KEY} \(" | grep -oE 'addr: g1[a-z0-9]+' | cut -d' ' -f2 || true)"
 [ -n "$ADDR" ] || { echo "no key named '$KEY' in gnokey" >&2; exit 1; }
 
-VERSION="${MANYHANDS_VERSION:-v2}"
+VERSION="${MANYHANDS_VERSION:-v3}"
 OUT="$ROOT/build/deploy-$ADDR-$VERSION"
 rm -rf "$OUT"
 MANYHANDS_VERSION="$VERSION" "$ROOT/scripts/build.sh" "$ADDR" "$OUT" >/dev/null
@@ -98,5 +98,5 @@ deployed. transaction hashes are in $OUT/tx-hashes.tsv
 
 set this in the web app (web/.env.local or the Vercel project):
   NEXT_PUBLIC_MANYHANDS_NAMESPACE=$ADDR
-  NEXT_PUBLIC_MANYHANDS_VERSION=$VERSION (the app's default is v2)
+  NEXT_PUBLIC_MANYHANDS_VERSION=$VERSION (the app default)
 EOF

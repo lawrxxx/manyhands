@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { use, useState } from "react";
+import { use, useEffect, useState } from "react";
 import { useSWRConfig } from "swr";
 import { ActivityRows } from "@/components/lists";
 import { Timeline } from "@/components/stage-track";
@@ -85,7 +85,7 @@ export function WorkflowDetail({ params }: { params: Promise<{ id: string }> }) 
         <ActivityRows items={activity.data} showWorkflow={false} />
       </section>
 
-      <DeveloperDetails w={w} find={find} tx={tx} />
+      <DeveloperDetails w={w} find={find} />
     </div>
   );
 }
@@ -94,6 +94,7 @@ const SETTLEMENT: Record<Workflow["settlement"], { label: string; note: string }
   "": { label: "Held safely", note: "Released only when the work is approved, or refunded if it's rejected." },
   paid: { label: "Paid to the grantee", note: "The grantee received the full amount." },
   refunded: { label: "Refunded to the funder", note: "The work was rejected, so the full amount went back." },
+  reclaimed: { label: "Taken back by the funder", note: "There was no review by the deadline, so the funder took the grant back." },
 };
 
 function AmountCard({ w }: { w: Workflow }) {
@@ -102,7 +103,7 @@ function AmountCard({ w }: { w: Workflow }) {
     <div
       className={cx(
         " p-6",
-        w.settlement === "refunded" ? "bg-plum text-butter" : "bg-forest text-butter",
+        w.settlement === "refunded" || w.settlement === "reclaimed" ? "bg-plum text-butter" : "bg-forest text-butter",
       )}
     >
       <p className="text-sm text-butter">Grant</p>
@@ -157,18 +158,39 @@ function NextStep({ w, tx }: { w: Workflow; tx: Tx }) {
   const decision = useDecision(w.id);
   const d = decision.data;
 
+  const now = useNow();
+  const overdue = now !== null && now / 1000 > w.reviewBy;
+  const deadline = formatDate(w.reviewBy);
+
   let body: React.ReactNode;
   if (w.status === "awaiting_verification") {
-    body =
-      address === w.verifier ? (
-        <ReviewActions w={w} tx={tx} />
-      ) : (
-        <Waiting
-          title="Waiting for the reviewer"
-          text={`The reviewer (${shortAddr(w.verifier)}) needs to approve or reject the work. The grant stays held until then.`}
-          connectHint={!address ? "Are you the reviewer? Connect your wallet to review." : undefined}
-        />
-      );
+    body = (
+      <>
+        {address === w.verifier ? (
+          <ReviewActions w={w} tx={tx} />
+        ) : (
+          <Waiting
+            title={overdue ? "The review deadline has passed" : "Waiting for the reviewer"}
+            text={
+              overdue
+                ? `The reviewer (${shortAddr(w.verifier)}) didn't decide by ${deadline}. They can still decide until the funder takes the grant back.`
+                : `The reviewer (${shortAddr(w.verifier)}) has until ${deadline} to approve or reject the work. The grant stays held until then.`
+            }
+            connectHint={!address ? "Are you the reviewer or the funder? Connect your wallet." : undefined}
+          />
+        )}
+        {address === w.creator &&
+          (overdue ? (
+            <ReclaimActions w={w} tx={tx} />
+          ) : (
+            address !== w.verifier && (
+              <p className="mt-3 text-base text-forest">
+                If there is no decision by {deadline}, you can take the grant back here.
+              </p>
+            )
+          ))}
+      </>
+    );
   } else if (w.status === "approved") {
     body =
       address === w.grantee ? (
@@ -180,6 +202,13 @@ function NextStep({ w, tx }: { w: Workflow; tx: Tx }) {
           connectHint={!address ? "Are you the grantee? Connect your wallet to claim." : undefined}
         />
       );
+  } else if (w.status === "reclaimed") {
+    body = (
+      <Closed
+        title="Taken back by the funder"
+        text={`There was no review by ${deadline}, so the funder took back ${formatGnot(w.amount)}.`}
+      />
+    );
   } else if (w.status === "completed") {
     body = <Closed title="Paid" text={`The grantee received ${formatGnot(w.amount)}. This milestone is complete.`} />;
   } else {
@@ -266,13 +295,13 @@ function ReviewActions({ w, tx }: { w: Workflow; tx: Tx }) {
 
       {confirm === null ? (
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button onClick={() => setConfirm("approve")} disabled={tx.busy} className="sm:flex-1">
+          <Button onClick={() => setConfirm("approve")} disabled={tx.busy || tx.pending} className="sm:flex-1">
             Approve work
           </Button>
           <Button
             variant="danger"
             onClick={() => setConfirm("reject")}
-            disabled={tx.busy || note.trim() === ""}
+            disabled={tx.busy || tx.pending || note.trim() === ""}
             className="sm:flex-1"
             title={note.trim() === "" ? "Add a reason to reject" : undefined}
           >
@@ -293,7 +322,7 @@ function ReviewActions({ w, tx }: { w: Workflow; tx: Tx }) {
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <Button
               variant={confirm === "approve" ? "primary" : "danger"}
-              disabled={tx.busy}
+              disabled={tx.busy || tx.pending}
               onClick={async () => {
                 await send(confirm === "approve");
                 setConfirm(null);
@@ -301,7 +330,7 @@ function ReviewActions({ w, tx }: { w: Workflow; tx: Tx }) {
             >
               {tx.busy ? "Processing…" : confirm === "approve" ? "Yes, approve" : "Yes, reject and refund"}
             </Button>
-            <Button variant="secondary" disabled={tx.busy} onClick={() => setConfirm(null)}>
+            <Button variant="secondary" disabled={tx.busy || tx.pending} onClick={() => setConfirm(null)}>
               Cancel
             </Button>
           </div>
@@ -309,6 +338,64 @@ function ReviewActions({ w, tx }: { w: Workflow; tx: Tx }) {
       )}
     </div>
   );
+}
+
+function ReclaimActions({ w, tx }: { w: Workflow; tx: Tx }) {
+  const { mutate } = useSWRConfig();
+  const [confirm, setConfirm] = useState(false);
+  const send = () =>
+    tx.run(
+      () => callRealm(realms.registry, "Reclaim", [String(w.id)]),
+      `${formatGnot(w.amount)} is back in your wallet.`,
+      () => mutate(() => true),
+    );
+  return (
+    <div className="mt-5 bg-butter p-4">
+      <p className="font-bold text-forest">You can take the grant back</p>
+      <p className="mt-1 text-base text-forest">
+        The review deadline has passed without a decision. Taking it back closes this milestone for good.
+      </p>
+      {!confirm ? (
+        <Button className="mt-3" variant="secondary" onClick={() => setConfirm(true)} disabled={tx.busy || tx.pending}>
+          Take back {formatGnot(w.amount)}
+        </Button>
+      ) : (
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <Button
+            disabled={tx.busy || tx.pending}
+            onClick={async () => {
+              await send();
+              setConfirm(false);
+            }}
+          >
+            {tx.busy ? "Processing…" : "Yes, take it back"}
+          </Button>
+          <Button variant="secondary" disabled={tx.busy} onClick={() => setConfirm(false)}>
+            Cancel
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The current time, updated every 30s; null until mounted (no server/client mismatch). */
+function useNow() {
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    const first = setTimeout(tick, 0);
+    const t = setInterval(tick, 30_000);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+    };
+  }, []);
+  return now;
+}
+
+function formatDate(unixSeconds: number) {
+  return new Date(unixSeconds * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 }
 
 function ClaimActions({ w, tx }: { w: Workflow; tx: Tx }) {
@@ -325,7 +412,7 @@ function ClaimActions({ w, tx }: { w: Workflow; tx: Tx }) {
         Your work was approved. Claim the payment to receive {formatGnot(w.amount)} in this wallet. You can only claim
         once.
       </p>
-      <Button onClick={send} disabled={tx.busy} className="w-full sm:w-auto">
+      <Button onClick={send} disabled={tx.busy || tx.pending} className="w-full sm:w-auto">
         {tx.busy ? "Processing…" : `Claim ${formatGnot(w.amount)}`}
       </Button>
     </div>
@@ -335,14 +422,10 @@ function ClaimActions({ w, tx }: { w: Workflow; tx: Tx }) {
 function DeveloperDetails({
   w,
   find,
-  tx,
 }: {
   w: Workflow;
   find: (k: Activity["kind"]) => Activity | undefined;
-  tx: Tx;
 }) {
-  const { address } = useWallet();
-  const { mutate } = useSWRConfig();
   const decision = useDecision(w.id);
   const completion = useCompletion(w.id);
   const created = find("created");
@@ -363,14 +446,6 @@ function DeveloperDetails({
     ["Completion (grantee's claim)", realms.completion],
   ];
 
-  // Testing aid: send a call the rules forbid and watch the realm refuse it.
-  // Kept out of the main panel so nobody is offered an action they can't take.
-  const forbidden =
-    address && w.status === "awaiting_verification" && address !== w.verifier
-      ? { label: "Try to approve as a non-reviewer", run: () => callRealm(realms.verification, "Approve", [String(w.id), ""]) }
-      : address && (w.status === "awaiting_verification" || (w.status === "approved" && address !== w.grantee))
-        ? { label: "Try to claim without permission", run: () => callRealm(realms.completion, "Complete", [String(w.id)]) }
-        : null;
 
   return (
     <Disclosure summary="Developer details" className="mt-12">
@@ -393,19 +468,6 @@ function DeveloperDetails({
             </li>
           ))}
         </ul>
-        {forbidden && (
-          <div className="p-3 text-sm text-muted">
-            The rules are enforced by the network, not this page. {forbidden.label}:{" "}
-            <button
-              onClick={() => tx.run(forbidden.run, "Unexpectedly accepted.", () => mutate(() => true))}
-              disabled={tx.busy}
-              className="min-h-8 text-forest underline disabled:text-muted"
-            >
-              Send it anyway
-            </button>{" "}
-            and watch it be refused. The result appears under Next step.
-          </div>
-        )}
       </div>
     </Disclosure>
   );

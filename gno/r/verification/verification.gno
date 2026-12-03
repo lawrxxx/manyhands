@@ -119,7 +119,7 @@ func Render(path string) string {
 					verdict = "approved"
 				}
 				out += "\n## " + flow.FormatID(id) + "\n\n- decision: **" + verdict + "**\n- verifier: " +
-					d.Verifier.String() + "\n- note: " + d.Note + "\n- block: " + strconv.FormatInt(d.Height, 10) + "\n"
+					d.Verifier.String() + "\n- note: " + flow.MarkdownEscape(d.Note) + "\n- block: " + strconv.FormatInt(d.Height, 10) + "\n"
 			}
 		}
 	}

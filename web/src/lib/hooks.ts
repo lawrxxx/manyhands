@@ -10,6 +10,7 @@ import {
   getStats,
   getWorkflow,
   listActivity,
+  listAllWorkflows,
   listWorkflows,
   type Activity,
 } from "./manyhands";
@@ -23,6 +24,8 @@ const key = (...parts: (string | number)[]) => (isConfigured ? parts.join(":") :
 
 export const useStats = () => useSWR(key("stats"), getStats, LIVE);
 export const useWorkflows = (limit = 50) => useSWR(key("workflows", limit), () => listWorkflows(0, limit), LIVE);
+/** Every milestone (paged), for queues and "needs your action". */
+export const useAllWorkflows = () => useSWR(key("workflows", "all"), () => listAllWorkflows(), LIVE);
 export const useWorkflow = (id: number) => useSWR(key("workflow", id), () => getWorkflow(id), LIVE);
 export const useActivity = (id = 0, limit = 50) => useSWR(key("activity", id, limit), () => listActivity(id, 0, limit), LIVE);
 export const useDecision = (id: number) => useSWR(key("decision", id), () => getDecision(id), LIVE);
@@ -73,5 +76,8 @@ export function useTx() {
 
   const reset = useCallback(() => setState({ phase: "idle" }), []);
   const busy = state.phase === "signing" || state.phase === "confirming";
-  return { state, run, reset, busy };
+  // Sent, but not confirmed in time: it may still go through. Sending the
+  // same action again could pay twice, so callers keep their actions locked.
+  const pending = state.phase === "error" && state.error.kind === "pending";
+  return { state, run, reset, busy, pending };
 }

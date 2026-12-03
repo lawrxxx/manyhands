@@ -11,6 +11,13 @@ type Step = { title: string; detail: string; state: StepState; extra?: React.Rea
  * or funded → rejected → refunded.
  */
 export function timelineSteps(status: Status): Step[] {
+  if (status === "reclaimed") {
+    return [
+      { title: "Funded", detail: "The grant was deposited and held safely.", state: "done" },
+      { title: "No review by the deadline", detail: "The reviewer did not decide in time.", state: "stopped" },
+      { title: "Taken back by the funder", detail: "The full grant went back to the funder.", state: "done" },
+    ];
+  }
   if (status === "rejected") {
     return [
       { title: "Funded", detail: "The grant was deposited and held safely.", state: "done" },

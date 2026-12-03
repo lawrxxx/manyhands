@@ -17,6 +17,9 @@ const (
 	StatusApproved             = "approved"
 	StatusRejected             = "rejected"
 	StatusCompleted            = "completed"
+	// StatusReclaimed: the review deadline passed without a decision and the
+	// funder took the grant back.
+	StatusReclaimed = "reclaimed"
 )
 
 // Input limits, in bytes.
@@ -32,6 +35,11 @@ const (
 const (
 	Denom    = "ugnot"
 	MinGrant = int64(1000)
+
+	// Review window in days, chosen by the funder at creation. After it, if the
+	// reviewer has not decided, the funder may reclaim the grant.
+	MinReviewDays = 1
+	MaxReviewDays = 365
 )
 
 // CanTransition reports whether a workflow may move from one status to
@@ -39,7 +47,7 @@ const (
 func CanTransition(from, to string) bool {
 	switch from {
 	case StatusAwaitingVerification:
-		return to == StatusApproved || to == StatusRejected
+		return to == StatusApproved || to == StatusRejected || to == StatusReclaimed
 	case StatusApproved:
 		return to == StatusCompleted
 	}
@@ -117,6 +125,19 @@ func JSONString(s string) string {
 		}
 	}
 	b.WriteByte('"')
+	return b.String()
+}
+
+// MarkdownEscape escapes characters that markdown would interpret, so user
+// text is shown literally in Render output.
+func MarkdownEscape(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if strings.ContainsRune("\\`*_{}[]()<>#+-.!|~", r) {
+			b.WriteByte('\\')
+		}
+		b.WriteRune(r)
+	}
 	return b.String()
 }
 

@@ -52,7 +52,7 @@ func expectFail(label string, fn func()) {
 func main(cur realm) {
 	deposit(alice, ugnot(3_000_000))
 	testing.SetRealm(testing.NewUserRealm(alice))
-	id := registry.Create(cross(cur), "Quarterly audit", "", dave, bob)
+	id := registry.Create(cross(cur), "Quarterly audit", "", dave, bob, 30)
 	println("created", id, "by alice:", registry.CreatorOf(id) == alice, "| escrow:", registry.Escrowed())
 
 	// The escrow checks (no grant, wrong denom, below minimum, created through
@@ -62,19 +62,19 @@ func main(cur realm) {
 	// Input validation.
 	expectFail("empty title", func() {
 		testing.SetRealm(testing.NewUserRealm(alice))
-		registry.Create(cross(cur), "  ", "", dave, bob)
+		registry.Create(cross(cur), "  ", "", dave, bob, 30)
 	})
 	expectFail("invalid verifier", func() {
 		testing.SetRealm(testing.NewUserRealm(alice))
-		registry.Create(cross(cur), "Valid title", "", dave, address("nope"))
+		registry.Create(cross(cur), "Valid title", "", dave, address("nope"), 30)
 	})
 	expectFail("invalid grantee", func() {
 		testing.SetRealm(testing.NewUserRealm(alice))
-		registry.Create(cross(cur), "Valid title", "", address("nope"), bob)
+		registry.Create(cross(cur), "Valid title", "", address("nope"), bob, 30)
 	})
 	expectFail("control characters", func() {
 		testing.SetRealm(testing.NewUserRealm(alice))
-		registry.Create(cross(cur), "bad\ntitle", "", dave, bob)
+		registry.Create(cross(cur), "bad\ntitle", "", dave, bob, 30)
 	})
 
 	// Unknown workflow ids.
@@ -154,7 +154,7 @@ func main(cur realm) {
 	aliceBefore := balance(alice)
 	deposit(alice, ugnot(2_000_000))
 	testing.SetRealm(testing.NewUserRealm(alice))
-	id2 := registry.Create(cross(cur), "Vendor onboarding", "Needs legal review", dave, bob)
+	id2 := registry.Create(cross(cur), "Vendor onboarding", "Needs legal review", dave, bob, 30)
 	testing.SetRealm(testing.NewUserRealm(bob))
 	verification.Reject(cross(cur), id2, "missing contract")
 	println("rejected:", registry.StatusOf(id2), "| approved in B:", verification.IsApproved(id2),
@@ -197,4 +197,4 @@ func main(cur realm) {
 // rejected: rejected | approved in B: false | funder refunded: 2000000 | registry holds: 0
 // rejected: approve after rejection -> milestone 2 has already been verified
 // rejected: complete rejected workflow -> milestone 2 has not been approved by the verification realm
-// {"total":2,"awaitingVerification":0,"approved":0,"rejected":1,"completed":1,"events":5,"escrowed":0,"holdings":0,"paidOut":3000000,"refunded":2000000}
+// {"total":2,"awaitingVerification":0,"approved":0,"rejected":1,"completed":1,"reclaimed":0,"events":5,"escrowed":0,"holdings":0,"paidOut":3000000,"refunded":2000000}

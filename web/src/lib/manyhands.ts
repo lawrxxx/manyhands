@@ -7,7 +7,7 @@
 import { realms } from "./config";
 import { findTxHash, qevalJSON } from "./rpc";
 
-export type Status = "awaiting_verification" | "approved" | "rejected" | "completed";
+export type Status = "awaiting_verification" | "approved" | "rejected" | "completed" | "reclaimed";
 
 export type Workflow = {
   id: number;
@@ -18,14 +18,15 @@ export type Workflow = {
   grantee: string;
   verifier: string; // the reviewer
   amount: number; // grant in ugnot, held in escrow by the registry realm
-  settlement: "" | "paid" | "refunded";
+  settlement: "" | "paid" | "refunded" | "reclaimed";
   status: Status;
   createdAt: number;
   createdTime: number;
   updatedAt: number;
+  reviewBy: number; // unix seconds; after this an undecided grant can be reclaimed by the funder
 };
 
-export type ActivityKind = "created" | "approved" | "rejected" | "completed";
+export type ActivityKind = "created" | "approved" | "rejected" | "completed" | "reclaimed";
 
 export type Activity = {
   kind: ActivityKind;
@@ -42,11 +43,12 @@ export type Stats = {
   approved: number;
   rejected: number;
   completed: number;
+  reclaimed: number;
   events: number;
   escrowed: number; // ugnot, by the registry's bookkeeping
   holdings: number; // ugnot, the registry realm's actual bank balance
   paidOut: number;
-  refunded: number;
+  refunded: number; // returned to funders: rejected or reclaimed
 };
 
 export type Decision = {
@@ -72,6 +74,20 @@ export const getStats = () => qevalJSON<Stats>(realms.registry, "StatsJSON()");
 export const listWorkflows = (offset = 0, limit = 50) =>
   qevalJSON<Workflow[]>(realms.registry, `ListJSON(${int(offset)}, ${int(limit)})`);
 
+/**
+ * Every milestone, newest first, read page by page (the realm returns at
+ * most 50 per call). Capped so a busy deployment cannot stall the page.
+ */
+export async function listAllWorkflows(cap = 1000): Promise<Workflow[]> {
+  const all: Workflow[] = [];
+  for (let offset = 0; offset < cap; offset += 50) {
+    const page = await listWorkflows(offset, 50);
+    all.push(...page);
+    if (page.length < 50) break;
+  }
+  return all;
+}
+
 export const getWorkflow = (id: number) => qevalJSON<Workflow | null>(realms.registry, `WorkflowJSON(${int(id)})`);
 
 /** Activity, newest first. id = 0 means all workflows. */
@@ -91,6 +107,7 @@ const EVENT_FOR: Record<ActivityKind, string> = {
   approved: "WorkflowVerified",
   rejected: "WorkflowVerified",
   completed: "WorkflowCompleted",
+  reclaimed: "WorkflowReclaimed",
 };
 
 const txCache = new Map<string, Promise<string | null>>();
@@ -114,6 +131,7 @@ export const STATUS_LABEL: Record<Status, string> = {
   approved: "Approved",
   rejected: "Rejected",
   completed: "Paid",
+  reclaimed: "Reclaimed",
 };
 
 export const ACTIVITY_LABEL: Record<ActivityKind, string> = {
@@ -121,6 +139,7 @@ export const ACTIVITY_LABEL: Record<ActivityKind, string> = {
   approved: "Approved",
   rejected: "Rejected · refunded",
   completed: "Paid out",
+  reclaimed: "Reclaimed by the funder",
 };
 
 export const REALM_NAME: Record<string, string> = {

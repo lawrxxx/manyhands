@@ -5,7 +5,7 @@
 const namespace = (process.env.NEXT_PUBLIC_MANYHANDS_NAMESPACE ?? "").trim();
 // Published packages are immutable; each redeploy of changed realms gets a
 // new version segment (see scripts/build.sh).
-const version = (process.env.NEXT_PUBLIC_MANYHANDS_VERSION ?? "v2").trim();
+const version = (process.env.NEXT_PUBLIC_MANYHANDS_VERSION ?? "v3").trim();
 
 export const config = {
   chainId: process.env.NEXT_PUBLIC_GNO_CHAIN_ID ?? "onyx-1",

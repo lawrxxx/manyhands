@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { config } from "@/lib/config";
 import { connectWallet, getAdena, getConnectedAddress, WalletError } from "@/lib/wallet";
 
 type WalletState = {
@@ -35,8 +36,26 @@ export function WalletProvider({ children }: { children: React.ReactNode }) {
           const addr = await getConnectedAddress();
           if (!cancelled) setAddress(addr);
         }
+        // Follow account switches only while this app is connected, so a
+        // switch in Adena does not undo "Disconnect".
         a.On?.("changedAccount", () => {
+          if (localStorage.getItem(STORAGE_KEY) !== "1") return;
           getConnectedAddress().then((addr) => !cancelled && setAddress(addr));
+        });
+        // Say so as soon as the wallet leaves the configured network. Every
+        // transaction also re-checks the network before it is signed.
+        a.On?.("changedNetwork", () => {
+          if (localStorage.getItem(STORAGE_KEY) !== "1") return;
+          a.GetNetwork()
+            .then((net) => {
+              if (cancelled) return;
+              setError(
+                net.status === "success" && net.data?.chainId === config.chainId
+                  ? null
+                  : `Your wallet is on a different network. Switch Adena to ${config.chainName}.`,
+              );
+            })
+            .catch(() => {});
         });
         return;
       }

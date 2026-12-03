@@ -4,7 +4,7 @@ import { useState } from "react";
 import { WorkflowRows } from "./lists";
 import { useWallet } from "./wallet-provider";
 import { EmptyState, ErrorNote, cx } from "./ui";
-import { useWorkflows } from "@/lib/hooks";
+import { useAllWorkflows } from "@/lib/hooks";
 import type { Status, Workflow } from "@/lib/manyhands";
 
 /**
@@ -26,7 +26,7 @@ export function Queue({
   emptyAll: string;
 }) {
   const { address } = useWallet();
-  const { data, error } = useWorkflows(50);
+  const { data, error } = useAllWorkflows();
   const [scope, setScope] = useState<"mine" | "all">("mine");
   const effective = address ? scope : "all";
 

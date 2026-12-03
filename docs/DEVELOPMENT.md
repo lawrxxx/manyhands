@@ -80,9 +80,9 @@ Adena can add the `dev` network itself when you connect.
 
 `tests/e2e/journey.js` drives the built app in Chromium through 24 checks
 using real transactions on the local chain. It signs with `gnokey` keys
-`mh-creator` and `mh-verifier`, which must have empty passwords and funds on
+`mh-creator`, `mh-verifier` and `mh-outsider` (funder, reviewer, grantee), which must have empty passwords and funds on
 the local chain. It doesn't use Adena: `tests/e2e/wallet-shim.js` provides
-`window.adena`.
+`window.adena`. Forbidden calls (the funder approving or claiming) are signed straight through the shim, since the app never shows them.
 
 ```bash
 cd web && npm run build && npm start

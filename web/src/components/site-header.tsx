@@ -20,7 +20,9 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <>
       {NAV.map((item) => {
-        const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
+        const active =
+          pathname === item.href ||
+          (item.href !== "/" && pathname.startsWith(item.href + "/"));
         return (
           <Link
             key={item.href}
@@ -43,7 +45,11 @@ function StaticNavLinks() {
   return (
     <>
       {NAV.map((item) => (
-        <Link key={item.href} href={item.href} className="px-3 py-2 text-sm text-ink-soft">
+        <Link
+          key={item.href}
+          href={item.href}
+          className="px-3 py-2 text-sm text-ink-soft"
+        >
           {item.label}
         </Link>
       ))}
@@ -52,21 +58,36 @@ function StaticNavLinks() {
 }
 
 export function ConnectButton() {
-  const { address, hasAdena, connecting, connect, disconnect, error } = useWallet();
+  const { address, hasAdena, connecting, connect, disconnect, error } =
+    useWallet();
 
   if (address) {
     return (
-      <div className="flex items-center gap-2">
-        <span
-          className="inline-flex items-center gap-1.5 bg-card px-3 py-1.5 text-sm text-forest"
-          title={`Connected wallet: ${address}`}
-        >
-          <span className="sr-only">Connected wallet </span>
-          {shortAddr(address)}
-        </span>
-        <Button variant="ghost" className="hidden min-h-9 px-2 text-sm sm:inline-flex" onClick={disconnect}>
-          Disconnect
-        </Button>
+      <div className="flex flex-col items-end">
+        <div className="flex items-center gap-2">
+          <span
+            className="inline-flex items-center gap-1.5 bg-card px-3 py-1.5 text-sm text-forest"
+            title={`Connected wallet: ${address}`}
+          >
+            <span className="sr-only">Connected wallet </span>
+            {shortAddr(address)}
+          </span>
+          <Button
+            variant="ghost"
+            className="hidden min-h-9 px-2 text-sm sm:inline-flex"
+            onClick={disconnect}
+          >
+            Disconnect
+          </Button>
+        </div>
+        {error && (
+          <span
+            role="alert"
+            className="mt-1 max-w-56 text-right text-sm text-bad"
+          >
+            {error}
+          </span>
+        )}
       </div>
     );
   }
@@ -84,10 +105,18 @@ export function ConnectButton() {
   }
   return (
     <div className="flex flex-col items-end">
-      <Button className="min-h-10 px-4 text-sm" onClick={connect} disabled={connecting || hasAdena === null}>
+      <Button
+        className="min-h-10 px-4 text-sm"
+        onClick={connect}
+        disabled={connecting || hasAdena === null}
+      >
         {connecting ? "Connecting…" : "Connect wallet"}
       </Button>
-      {error && <span className="mt-1 max-w-56 text-right text-sm text-bad">{error}</span>}
+      {error && (
+        <span className="mt-1 max-w-56 text-right text-sm text-bad">
+          {error}
+        </span>
+      )}
     </div>
   );
 }
@@ -98,7 +127,10 @@ export function SiteHeader() {
     <header className="sticky top-0 z-20 bg-paper">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
         <div className="flex items-center gap-10">
-          <Link href="/" className="flex items-center gap-2 font-serif text-xl leading-none text-forest">
+          <Link
+            href="/"
+            className="flex items-center gap-2 font-serif text-xl leading-none text-forest"
+          >
             manyhands
           </Link>
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
@@ -108,7 +140,10 @@ export function SiteHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-3">
-          <span className="hidden text-sm text-muted xl:inline" title={`${config.chainName} · ${config.rpcUrl}`}>
+          <span
+            className="hidden text-sm text-muted xl:inline"
+            title={`${config.chainName} · ${config.rpcUrl}`}
+          >
             {config.chainId}
           </span>
           <ConnectButton />
@@ -123,7 +158,11 @@ export function SiteHeader() {
         </div>
       </div>
       {open && (
-        <nav id="mobile-nav" className="flex flex-col gap-1 px-4 py-3 lg:hidden" aria-label="Main">
+        <nav
+          id="mobile-nav"
+          className="flex flex-col gap-1 px-4 py-3 lg:hidden"
+          aria-label="Main"
+        >
           <Suspense fallback={<StaticNavLinks />}>
             <NavLinks onNavigate={() => setOpen(false)} />
           </Suspense>

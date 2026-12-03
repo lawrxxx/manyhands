@@ -53,11 +53,16 @@ async function deposit(page) {
   await page.waitForURL(/\/workflows\/\d+$/, { timeout: 60_000 });
 }
 
-/** Opens the developer details and sends a forbidden call. */
-async function sendForbidden(page) {
-  const dev = page.locator("details", { hasText: "Developer details" });
-  if (!(await dev.getAttribute("open"))) await dev.locator("summary").click();
-  await dev.getByRole("button", { name: "Send it anyway" }).click();
+const NS = process.env.MANYHANDS_NAMESPACE || "g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5";
+const BASE = `gno.land/r/${NS}/manyhands/${process.env.MANYHANDS_VERSION || "v3"}`;
+
+/**
+ * The app never shows a forbidden action, so this signs the call straight
+ * through the test wallet and returns the chain's error text.
+ */
+async function sendForbidden(page, realm, func, args) {
+  const r = await page.evaluate((m) => window.__shimCall(m), { pkg_path: `${BASE}/${realm}`, func, args, send: "" });
+  return r.status === "failure" ? String(r.data.error || "") : "";
 }
 
 (async () => {
@@ -114,15 +119,12 @@ async function sendForbidden(page) {
   );
   await page.getByText("Waiting for the reviewer", { exact: true }).waitFor();
 
-  // The funder is not the reviewer: realm B refuses (testing aid in developer details).
-  await sendForbidden(page);
-  await page.getByText("The network refused this action").waitFor({ timeout: 60_000 });
+  // The funder is not the reviewer: realm B refuses a direct call.
   ok(
-    await page.getByText("This action is only available to the assigned reviewer.").isVisible(),
-    "a non-reviewer's approval is refused by realm B, explained in plain language",
+    /unauthorized: only the assigned reviewer/.test(await sendForbidden(page, "verification", "Approve", [String(id), "self"])),
+    "a non-reviewer's approval is refused by realm B",
   );
-  await page.getByText(/unauthorized: only the assigned reviewer/).waitFor({ state: "attached" });
-  await shot(page, "03-rejected-before-approval");
+  await shot(page, "03-awaiting-review");
 
   // Wallet rejection is reported as such.
   wallet.use("mh-verifier");
@@ -147,9 +149,10 @@ async function sendForbidden(page) {
   wallet.use("mh-creator");
   await page.reload();
   ok((await page.getByRole("button", { name: /^Claim/ }).count()) === 0, "the funder is not offered the claim");
-  await sendForbidden(page);
-  await page.getByText("Only the grantee named on this milestone can claim the payment.").waitFor({ timeout: 60_000 });
-  ok(true, "the funder trying to claim is refused by realm C");
+  ok(
+    /unauthorized/.test(await sendForbidden(page, "completion", "Complete", [String(id)])),
+    "the funder trying to claim is refused by realm C",
+  );
 
   // The grantee claims through realm C; realm A pays them.
   wallet.use("mh-outsider");

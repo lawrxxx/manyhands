@@ -38,6 +38,10 @@ export function friendlyRealmError(raw: string): string {
   if (m.includes("only the assigned reviewer")) return "This action is only available to the assigned reviewer.";
   if (m.includes("only the grantee")) return "Only the grantee named on this milestone can claim the payment.";
   if (m.includes("rejection reason")) return "Please add a reason before rejecting.";
+  if (m.includes("only the funder can reclaim")) return "Only the funder can take back this grant.";
+  if (m.includes("within its review deadline")) return "The reviewer still has time. You can take the grant back after the review deadline.";
+  if (m.includes("can no longer be reclaimed")) return "This grant has already been decided, so it can't be taken back.";
+  if (m.includes("review deadline must be")) return "Choose a review deadline between 1 and 365 days.";
   if (m.includes("not been approved") || m.includes("not approved") || m.includes("invalid") || m.includes("awaiting"))
     return "This milestone cannot move to the next stage yet.";
   if (m.includes("already")) return "This step has already been completed for this milestone.";
@@ -96,6 +100,22 @@ export function TxNotice({ state, onDismiss }: { state: TxState; onDismiss?: () 
   }
 
   const { error } = state;
+  if (error.kind === "pending") {
+    return (
+      <div role="status" className="bg-butter px-4 py-3.5 text-sm">
+        <p className="font-bold text-forest">Still processing</p>
+        <p className="mt-1 text-forest">
+          Your transaction was sent but the network hasn&apos;t confirmed it yet. Don&apos;t send it again. This page
+          updates on its own once it is confirmed.
+        </p>
+        {error.hash && (
+          <p className="mt-1 text-forest">
+            Payment reference: <TxHash hash={error.hash} />
+          </p>
+        )}
+      </div>
+    );
+  }
   const plain =
     error.kind === "realm_rejected"
       ? friendlyRealmError(error.message)

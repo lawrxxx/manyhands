@@ -8,6 +8,27 @@ const RPC_URL =
 
 const ALLOWED = new Set(["abci_query", "block", "block_results", "tx", "status"]);
 
+// abci_query is limited to this app's own read functions on this
+// deployment's realms, with plain integer arguments. Anything else (other
+// realms, arbitrary expressions, other query paths) is refused, so the proxy
+// can't be used as a general-purpose gateway to the node.
+const NAMESPACE = (process.env.NEXT_PUBLIC_MANYHANDS_NAMESPACE ?? "").trim();
+const VERSION = (process.env.NEXT_PUBLIC_MANYHANDS_VERSION ?? "v3").trim();
+const REALM = `gno\\.land/r/${NAMESPACE.replace(/[^a-z0-9_]/g, "")}/manyhands/${VERSION.replace(/[^a-z0-9]/g, "")}`;
+const QUERY_RE = new RegExp(
+  `^${REALM}/(registry\\.(StatsJSON|WorkflowJSON|ListJSON|EventsJSON)|verification\\.DecisionJSON|completion\\.CompletionJSON)\\(\\d{0,9}(, \\d{1,9}){0,2}\\)$`,
+);
+
+function allowedQuery(params: unknown): boolean {
+  const p = params as { path?: unknown; data?: unknown };
+  if (p?.path !== "vm/qeval_json" || typeof p.data !== "string" || p.data.length > 400) return false;
+  try {
+    return QUERY_RE.test(Buffer.from(p.data, "base64").toString("utf8"));
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(req: Request) {
   let body: { method?: unknown; params?: unknown };
   try {
@@ -19,6 +40,9 @@ export async function POST(req: Request) {
     return Response.json({ error: "method not allowed" }, { status: 400 });
   }
   const params = body.params && typeof body.params === "object" ? body.params : {};
+  if (body.method === "abci_query" && !allowedQuery(params)) {
+    return Response.json({ error: "query not allowed" }, { status: 400 });
+  }
 
   try {
     const upstream = await fetch(RPC_URL, {

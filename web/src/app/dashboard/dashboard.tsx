@@ -5,13 +5,13 @@ import { ActivityRows, WorkflowRows } from "@/components/lists";
 import { ButtonLink, Card, Disclosure, EmptyState, ErrorNote, PageHeader, Skeleton, cx } from "@/components/ui";
 import { useWallet } from "@/components/wallet-provider";
 import { config, realms } from "@/lib/config";
-import { useActivity, useStats, useWorkflows } from "@/lib/hooks";
+import { useActivity, useAllWorkflows, useStats } from "@/lib/hooks";
 import { formatGnot } from "@/lib/manyhands";
 
 export function Dashboard() {
   const { address } = useWallet();
   const stats = useStats();
-  const workflows = useWorkflows(50);
+  const workflows = useAllWorkflows();
   const activity = useActivity(0, 10);
   const error = stats.error || workflows.error || activity.error;
   const s = stats.data;
@@ -40,7 +40,7 @@ export function Dashboard() {
     { label: "Deposited", value: deposited, note: "Everything funders have put in.", dot: "bg-butter" },
     { label: "Still held", value: s?.escrowed, note: "Waiting for review or for the grantee to claim.", dot: "bg-lime" },
     { label: "Paid out", value: s?.paidOut, note: "Received by grantees.", dot: "bg-emerald" },
-    { label: "Refunded", value: s?.refunded, note: "Returned to funders after a rejection.", dot: "bg-orange" },
+    { label: "Returned to funders", value: s?.refunded, note: "Returned to funders after a rejection.", dot: "bg-orange" },
   ];
   const backed = s ? s.holdings >= s.escrowed : undefined;
 
