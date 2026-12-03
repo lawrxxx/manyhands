@@ -4,7 +4,7 @@ There are two parts: the gno packages go to the Onyx testnet (`onyx-1`), and
 the web app goes to Vercel.
 
 > Status: deployed to onyx-1 under `g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva` with this script, and smoke-tested
-> (see `docs/SUBMISSION.md`). The Vercel step is still yours.
+> (see `docs/SUBMISSION.md`). The web app is live at https://manyhands-web.vercel.app.
 
 ## Onyx facts this relies on
 

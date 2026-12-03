@@ -2,6 +2,8 @@
 
 **independent realms. one shared outcome.**
 
+**Live app:** https://manyhands-web.vercel.app · on gno.land Onyx testnet (`onyx-1`)
+
 manyhands is a gno.land dApp where a workflow passes through three independent
 realms. The registry (A) records it, the verification realm (B) approves or
 rejects it, and the completion realm (C) closes it. Each realm owns its own
@@ -54,7 +56,7 @@ docs/                  architecture, security, development, deployment, submissi
 | Web app (Adena, live chain reads, tx refs) | done; 18-step e2e passes on local gnodev |
 | Deploy script | done; tested against local gnodev |
 | Onyx deployment | deployed under `g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva`; smoke-tested with real txs. Hashes in [docs/SUBMISSION.md](docs/SUBMISSION.md) |
-| Vercel | not yet deployed |
+| Vercel | live at https://manyhands-web.vercel.app |
 
 ## Run it
 
