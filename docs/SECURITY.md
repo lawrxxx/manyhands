@@ -1,0 +1,67 @@
+# Security model and limitations
+
+## What is enforced on-chain
+
+All rules live in the realms; the web app's checks only give quick feedback.
+Every one of the following is covered by `gno/r/scenarios/z1_rules_filetest.gno`
+and `tests/integration/manyhands.txtar`:
+
+- A workflow can't be completed before realm B approves it.
+- A workflow can't be completed twice.
+- A workflow can't be verified twice, or once it is rejected or completed.
+- An unknown workflow id can't be verified or completed.
+- Only the verifier named at creation can approve or reject.
+- Only the creator can complete.
+- Only realm B can change a status to approved or rejected, and only realm C can
+  change it to completed. The registry checks `cur.Previous().PkgPath()`. Users
+  and other realms are refused, including a deployed attacker realm in the
+  integration test.
+- Every status change must be an edge in `flow.CanTransition`.
+- Titles, descriptions and notes are length-checked and may not contain
+  control characters.
+- A panic anywhere in a transaction reverts every realm it touched in that
+  transaction.
+
+## Limitations
+
+**Identity is an address, nothing more.** "Creator" and "verifier" are gno.land
+addresses. manyhands doesn't know who controls an address, and it doesn't
+link addresses to people, organisations or roles. A creator can name any
+address as verifier, including their own; the app allows this so one person
+can demo the flow with one wallet. A deployment that needs separation of duties
+should reject `verifier == creator` in `registry.Create`.
+
+**Verification is a signature, not a check of the real world.** Realm B records
+that the assigned address approved or rejected. It doesn't verify any
+off-chain fact, document or delivery. What "approved" means is agreed between
+the people involved, outside the chain.
+
+**Everything is public.** Titles, descriptions, notes and addresses are stored in
+realm state, which anyone can read. Don't put private data in a workflow.
+
+**No reassignment or expiry.** A verifier can't be changed, and a workflow
+waiting for a verifier who never acts stays pending forever. This keeps the
+state machine small. Adding either one would need its own authorisation rule
+in the registry.
+
+**Realm paths are fixed at build time.** The registry trusts the B and C paths
+compiled into it by `scripts/build.sh`. Deploying a different B or C requires a
+new registry.
+
+**Unbounded lists.** The workflow and event lists grow without limit. The read
+functions page and cap at 50 items per call, but a high-volume deployment
+would want an AVL tree for state.
+
+## Web app
+
+- No keys or secrets are in the frontend. Transactions are signed in the user's
+  Adena wallet. Only `NEXT_PUBLIC_*` configuration (chain id, RPC URL,
+  namespace) is shipped to the browser.
+- The app shows a result as done only after the node returns the transaction
+  in a block. A transaction refused in simulation has no hash, and the app
+  shows none.
+- `/api/rpc` is a read-only proxy: it forwards only `abci_query`, `block`,
+  `block_results`, `tx` and `status`.
+- `tests/e2e/wallet-shim.js` replaces Adena with local `gnokey` test keys. It's
+  test-only, is injected only by the Playwright script, and is never imported
+  by the app.
