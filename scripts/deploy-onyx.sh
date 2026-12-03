@@ -4,7 +4,7 @@
 #   scripts/deploy-onyx.sh <gnokey-key-name>
 #
 # Onyx only accepts packages under the deployer's own address namespace,
-# so the packages are built for gno.land/{p,r}/<your-g1-address>/manyhands/...
+# so the packages are built for gno.land/{p,r}/<your-g1-address>/manyhands/<version>/...
 # Each package is enabled by the chain a few seconds after it is added, and
 # a package can only import packages that are already enabled, so this
 # script deploys in dependency order and waits between steps.
@@ -15,6 +15,8 @@
 #   GAS_WANTED   (30000000)
 #   GAS_FEE      (1000000ugnot)
 #   GNOKEY_ARGS  extra flags passed to every gnokey call
+#   MANYHANDS_VERSION (v2) path segment; published packages are immutable,
+#                so redeploying changed realms needs a new version
 set -euo pipefail
 
 KEY="${1:?usage: $0 <gnokey-key-name>}"
@@ -30,12 +32,13 @@ command -v gnokey >/dev/null || { echo "gnokey not found in PATH" >&2; exit 1; }
 ADDR="$(gnokey list "${EXTRA[@]}" | grep -E "\. ${KEY} \(" | grep -oE 'addr: g1[a-z0-9]+' | cut -d' ' -f2 || true)"
 [ -n "$ADDR" ] || { echo "no key named '$KEY' in gnokey" >&2; exit 1; }
 
-OUT="$ROOT/build/deploy-$ADDR"
+VERSION="${MANYHANDS_VERSION:-v2}"
+OUT="$ROOT/build/deploy-$ADDR-$VERSION"
 rm -rf "$OUT"
-"$ROOT/scripts/build.sh" "$ADDR" "$OUT" >/dev/null
+MANYHANDS_VERSION="$VERSION" "$ROOT/scripts/build.sh" "$ADDR" "$OUT" >/dev/null
 
-P="gno.land/p/$ADDR/manyhands"
-R="gno.land/r/$ADDR/manyhands"
+P="gno.land/p/$ADDR/manyhands/$VERSION"
+R="gno.land/r/$ADDR/manyhands/$VERSION"
 
 echo "deployer:  $ADDR"
 echo "chain:     $CHAIN_ID via $REMOTE"
@@ -95,4 +98,5 @@ deployed. transaction hashes are in $OUT/tx-hashes.tsv
 
 set this in the web app (web/.env.local or the Vercel project):
   NEXT_PUBLIC_MANYHANDS_NAMESPACE=$ADDR
+  NEXT_PUBLIC_MANYHANDS_VERSION=$VERSION (the app's default is v2)
 EOF

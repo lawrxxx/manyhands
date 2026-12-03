@@ -45,10 +45,10 @@ func TestValidateText(t *testing.T) {
 }
 
 func TestFormatID(t *testing.T) {
-	if got := FormatID(7); got != "WF-0007" {
+	if got := FormatID(7); got != "MS-0007" {
 		t.Errorf("FormatID(7) = %s", got)
 	}
-	if got := FormatID(12345); got != "WF-12345" {
+	if got := FormatID(12345); got != "MS-12345" {
 		t.Errorf("FormatID(12345) = %s", got)
 	}
 }

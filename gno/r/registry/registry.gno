@@ -1,15 +1,20 @@
 // Package registry is realm A of manyhands: the workflow registry.
 //
-// It creates workflows, assigns their ids, records the creator and the
-// assigned verifier, and owns the canonical workflow status. It does not
-// decide anything itself: only the verification realm may record a
-// verification result, and only the completion realm may mark a workflow
-// completed. Every status change is checked against flow.CanTransition.
+// A workflow is a grant milestone. The funder creates it, naming a grantee
+// and a reviewer (the verifier), and locks the grant here in escrow. The
+// registry owns the canonical status and the escrowed funds, but decides
+// nothing itself: only the verification realm may record the reviewer's
+// decision, and only the completion realm may mark a milestone completed.
+// A rejection refunds the funder and a completion pays the grantee, in the
+// same transaction as the status change. Every status change is checked
+// against flow.CanTransition.
 package registry
 
 import (
 	"chain"
+	"chain/banker"
 	"chain/runtime"
+	"chain/runtime/unsafe"
 	"strconv"
 	"strings"
 	"time"
@@ -20,6 +25,7 @@ import (
 // The only realms allowed to change a workflow's status after creation.
 // scripts/build.sh rewrites these paths to the deployment namespace.
 const (
+	selfPath          = "gno.land/r/manyhands/registry"
 	VerificationRealm = "gno.land/r/manyhands/verification"
 	CompletionRealm   = "gno.land/r/manyhands/completion"
 )
@@ -28,8 +34,11 @@ type Workflow struct {
 	ID          int
 	Title       string
 	Description string
-	Creator     address
-	Verifier    address
+	Creator     address // the funder, who locked the grant
+	Grantee     address // receives the grant on completion
+	Verifier    address // the reviewer
+	Amount      int64   // grant in flow.Denom, held by this realm until paid or refunded
+	Settlement  string  // "", "paid" or "refunded"
 	Status      string
 	CreatedAt   int64 // block height
 	CreatedTime int64 // unix seconds (block time)
@@ -49,17 +58,35 @@ type Event struct {
 var (
 	workflows []*Workflow // workflows[i] has ID i+1
 	events    []*Event
+
+	escrowed int64 // grants currently held, in flow.Denom
+	paidOut  int64 // grants paid to grantees
+	refunded int64 // grants returned to funders
 )
 
-// Create registers a new workflow and returns its id. The caller becomes the
-// creator; verifier is the address allowed to approve or reject it (it may be
-// the creator's own address, see docs/SECURITY.md).
-func Create(cur realm, title, description string, verifier address) int {
+// Create registers a new grant milestone and returns its id. It must be
+// called directly by the funder (not through another realm), with the grant
+// attached as the transaction's send amount: that is the escrow. The funder
+// names the grantee, who is paid on completion, and the reviewer (verifier),
+// who approves or rejects. Any of the three may be the same address, see
+// docs/SECURITY.md.
+func Create(cur realm, title, description string, grantee, verifier address) int {
 	flow.MustValid(flow.ValidateTitle(title))
 	flow.MustValid(flow.ValidateText("description", description, flow.MaxDescriptionLen))
-	if !verifier.IsValid() {
-		panic("invalid verifier address: " + verifier.String())
+	if !grantee.IsValid() {
+		panic("invalid grantee address: " + grantee.String())
 	}
+	if !verifier.IsValid() {
+		panic("invalid reviewer address: " + verifier.String())
+	}
+	// The escrow is the coins sent with this call, so the call must come
+	// straight from the user: an intermediate realm could otherwise reuse
+	// the same send envelope.
+	runtime.AssertOriginCall()
+	if !cur.Previous().IsUserCall() {
+		panic("milestones must be created directly by the funder")
+	}
+	amount := grantFrom(unsafe.OriginSend())
 
 	creator := cur.Previous().Address()
 	id := len(workflows) + 1
@@ -69,17 +96,22 @@ func Create(cur realm, title, description string, verifier address) int {
 		Title:       strings.TrimSpace(title),
 		Description: strings.TrimSpace(description),
 		Creator:     creator,
+		Grantee:     grantee,
 		Verifier:    verifier,
+		Amount:      amount,
 		Status:      flow.StatusAwaitingVerification,
 		CreatedAt:   h,
 		CreatedTime: time.Now().Unix(),
 		UpdatedAt:   h,
 	})
+	escrowed += amount
 	logEvent("created", id, creator, cur.PkgPath())
 	chain.Emit("WorkflowCreated",
 		"id", strconv.Itoa(id),
 		"creator", creator.String(),
-		"verifier", verifier.String())
+		"grantee", grantee.String(),
+		"verifier", verifier.String(),
+		"amount", strconv.FormatInt(amount, 10))
 	return id
 }
 
@@ -100,6 +132,10 @@ func RecordVerification(cur realm, id int, approved bool, verifier address) {
 	w.UpdatedAt = runtime.ChainHeight()
 	logEvent(to, id, verifier, VerificationRealm)
 	chain.Emit("WorkflowVerified", "id", strconv.Itoa(id), "status", to)
+	if !approved {
+		// A rejected milestone can never be completed: return the grant.
+		release(cur, w, w.Creator, "refunded")
+	}
 }
 
 // RecordCompletion is called by the completion realm only.
@@ -107,10 +143,14 @@ func RecordCompletion(cur realm, id int, completedBy address) {
 	requireCaller(cur, CompletionRealm)
 	w := mustGet(id)
 	flow.AssertTransition(w.Status, flow.StatusCompleted)
+	if completedBy != w.Grantee {
+		panic("grantee mismatch")
+	}
 	w.Status = flow.StatusCompleted
 	w.UpdatedAt = runtime.ChainHeight()
 	logEvent(flow.StatusCompleted, id, completedBy, CompletionRealm)
 	chain.Emit("WorkflowCompleted", "id", strconv.Itoa(id))
+	release(cur, w, w.Grantee, "paid")
 }
 
 // --- read-only helpers, used by the other realms and by the frontend ---
@@ -125,6 +165,20 @@ func CreatorOf(id int) address { return mustGet(id).Creator }
 
 func VerifierOf(id int) address { return mustGet(id).Verifier }
 
+func GranteeOf(id int) address { return mustGet(id).Grantee }
+
+func AmountOf(id int) int64 { return mustGet(id).Amount }
+
+// Escrowed returns the total of grants currently held in escrow, by this
+// realm's own bookkeeping.
+func Escrowed() int64 { return escrowed }
+
+// Holdings returns this realm's actual bank balance in flow.Denom. It should
+// always equal Escrowed(): anyone can check the escrow is fully backed.
+func Holdings() int64 {
+	return banker.NewReadonlyBanker().GetCoins(chain.PackageAddress(selfPath)).AmountOf(flow.Denom)
+}
+
 // --- internals ---
 
 func requireCaller(cur realm, path string) {
@@ -137,9 +191,42 @@ func requireCaller(cur realm, path string) {
 	}
 }
 
+// grantFrom returns the grant in the coins sent with Create. Exactly one
+// coin, in flow.Denom, of at least flow.MinGrant.
+func grantFrom(sent chain.Coins) int64 {
+	if len(sent) != 1 || sent[0].Denom != flow.Denom {
+		panic("send the grant as a single " + flow.Denom + " amount, e.g. -send 1000000" + flow.Denom)
+	}
+	if sent[0].Amount < flow.MinGrant {
+		panic("grant too small: minimum is " + strconv.FormatInt(flow.MinGrant, 10) + flow.Denom)
+	}
+	return sent[0].Amount
+}
+
+// release sends a milestone's escrowed grant to "to" exactly once.
+func release(cur realm, w *Workflow, to address, settlement string) {
+	if w.Settlement != "" {
+		panic("grant already " + w.Settlement)
+	}
+	w.Settlement = settlement
+	escrowed -= w.Amount
+	if settlement == "paid" {
+		paidOut += w.Amount
+	} else {
+		refunded += w.Amount
+	}
+	b := banker.NewBanker(banker.BankerTypeRealmSend, cur)
+	b.SendCoins(cur.Address(), to, chain.Coins{{flow.Denom, w.Amount}})
+	chain.Emit("GrantReleased",
+		"id", strconv.Itoa(w.ID),
+		"to", to.String(),
+		"amount", strconv.FormatInt(w.Amount, 10),
+		"settlement", settlement)
+}
+
 func mustGet(id int) *Workflow {
 	if !Exists(id) {
-		panic("unknown workflow: " + strconv.Itoa(id))
+		panic("unknown milestone: " + strconv.Itoa(id))
 	}
 	return workflows[id-1]
 }

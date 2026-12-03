@@ -48,17 +48,17 @@ func Reject(cur realm, id int, reason string) {
 func decide(cur realm, id int, approved bool, note string) {
 	flow.MustValid(flow.ValidateText("note", note, flow.MaxNoteLen))
 	if !registry.Exists(id) {
-		panic("unknown workflow: " + strconv.Itoa(id))
+		panic("unknown milestone: " + strconv.Itoa(id))
 	}
 	if _, done := decisions[id]; done {
-		panic("workflow " + strconv.Itoa(id) + " has already been verified")
+		panic("milestone " + strconv.Itoa(id) + " has already been verified")
 	}
 	if status := registry.StatusOf(id); status != flow.StatusAwaitingVerification {
-		panic("workflow " + strconv.Itoa(id) + " is not awaiting verification (status: " + status + ")")
+		panic("milestone " + strconv.Itoa(id) + " is not awaiting verification (status: " + status + ")")
 	}
 	caller := cur.Previous().Address()
 	if caller != registry.VerifierOf(id) {
-		panic("unauthorized: only the assigned verifier " + registry.VerifierOf(id).String() + " can verify this workflow")
+		panic("unauthorized: only the assigned reviewer " + registry.VerifierOf(id).String() + " can review this milestone")
 	}
 
 	decisions[id] = &Decision{

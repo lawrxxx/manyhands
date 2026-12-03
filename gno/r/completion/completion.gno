@@ -1,9 +1,11 @@
 // Package completion is realm C of manyhands.
 //
-// It completes a workflow only if the verification realm recorded an
-// approval for it and the registry agrees the workflow is approved. It
-// keeps its own record of completions, which makes duplicate completion
-// impossible, and reports the completion to the registry.
+// It completes a grant milestone only if the verification realm recorded an
+// approval for it and the registry agrees it is approved. Only the grantee
+// can complete it, which claims the payout: the registry releases the
+// escrowed grant to the grantee in the same transaction. Realm C keeps its
+// own record of completions, which makes a duplicate completion (and a
+// second payout) impossible.
 package completion
 
 import (
@@ -26,26 +28,26 @@ type Completion struct {
 
 var completions = map[int]*Completion{}
 
-// Complete marks an approved workflow as completed. Only the workflow's
-// creator may complete it.
+// Complete marks an approved milestone as completed and pays out its grant.
+// Only the milestone's grantee may complete it.
 func Complete(cur realm, id int) {
 	if !registry.Exists(id) {
-		panic("unknown workflow: " + strconv.Itoa(id))
+		panic("unknown milestone: " + strconv.Itoa(id))
 	}
 	if _, done := completions[id]; done {
-		panic("workflow " + strconv.Itoa(id) + " is already completed")
+		panic("milestone " + strconv.Itoa(id) + " is already completed")
 	}
 	// Two independent checks: the verification realm's own record, and the
 	// registry's canonical status. Neither realm can be bypassed.
 	if !verification.IsApproved(id) {
-		panic("workflow " + strconv.Itoa(id) + " has not been approved by the verification realm")
+		panic("milestone " + strconv.Itoa(id) + " has not been approved by the verification realm")
 	}
 	if status := registry.StatusOf(id); status != flow.StatusApproved {
-		panic("workflow " + strconv.Itoa(id) + " is not approved (status: " + status + ")")
+		panic("milestone " + strconv.Itoa(id) + " is not approved (status: " + status + ")")
 	}
 	caller := cur.Previous().Address()
-	if caller != registry.CreatorOf(id) {
-		panic("unauthorized: only the workflow creator can complete it")
+	if caller != registry.GranteeOf(id) {
+		panic("unauthorized: only the grantee can complete this milestone and claim the payout")
 	}
 
 	completions[id] = &Completion{
@@ -55,7 +57,8 @@ func Complete(cur realm, id int) {
 		Time:        time.Now().Unix(),
 	}
 
-	// Cross-realm call into the registry, which re-checks the transition.
+	// Cross-realm call into the registry, which re-checks the transition
+	// and releases the escrowed grant to the grantee.
 	registry.RecordCompletion(cross(cur), id, caller)
 
 	chain.Emit("WorkflowCompleted", "id", strconv.Itoa(id))
@@ -82,7 +85,7 @@ func CompletionJSON(id int) string {
 
 func Render(path string) string {
 	out := "# manyhands · completion\n\n" +
-		"Realm C. Completes workflows that the verification realm approved, exactly once.\n\n" +
+		"Realm C. Completes grant milestones that the verification realm approved, exactly once; completing one pays out its grant to the grantee.\n\n" +
 		"Completions recorded: " + strconv.Itoa(len(completions)) + "\n"
 	if path != "" {
 		if id, err := strconv.Atoi(path); err == nil {

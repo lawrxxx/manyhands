@@ -27,6 +27,13 @@ const (
 	MaxNoteLen        = 280
 )
 
+// Escrow: every workflow (a grant milestone) locks its grant in Denom when
+// it is created. The grant must be at least MinGrant.
+const (
+	Denom    = "ugnot"
+	MinGrant = int64(1000)
+)
+
 // CanTransition reports whether a workflow may move from one status to
 // another. It is the single source of truth for the state machine.
 func CanTransition(from, to string) bool {
@@ -81,13 +88,13 @@ func MustValid(msg string) {
 	}
 }
 
-// FormatID renders a workflow id for humans, e.g. 7 -> "WF-0007".
+// FormatID renders a milestone id for humans, e.g. 7 -> "MS-0007".
 func FormatID(id int) string {
 	s := strconv.Itoa(id)
 	for len(s) < 4 {
 		s = "0" + s
 	}
-	return "WF-" + s
+	return "MS-" + s
 }
 
 // JSONString returns s as a quoted JSON string.

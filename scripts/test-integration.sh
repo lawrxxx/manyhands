@@ -17,7 +17,7 @@ trap 'rm -rf "$BUILD"; rm -f "$GNOROOT/gno.land/pkg/integration/testdata/manyhan
 
 TXTAR="$GNOROOT/gno.land/pkg/integration/testdata/manyhands.txtar"
 # testscript does not word-split variables, so expand $GAS textually.
-GAS='-gas-fee 2000000ugnot -gas-wanted 20000000 -chainid=tendermint_test'
+GAS='-gas-fee 2000000ugnot -gas-wanted 50000000 -chainid=tendermint_test'
 sed "s/\$GAS/$GAS/g" "$ROOT/tests/integration/manyhands.txtar" >"$TXTAR"
 (cd "$BUILD" && find pkgs -type f \( -name '*.gno' -o -name gnomod.toml \) | sort | while read -r f; do
   printf '\n-- %s --\n' "$f"
