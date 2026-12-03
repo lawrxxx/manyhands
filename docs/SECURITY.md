@@ -22,6 +22,21 @@ and `tests/integration/manyhands.txtar`:
 - A panic anywhere in a transaction reverts every realm it touched in that
   transaction.
 
+## Escrow
+
+- `registry.Create` takes the grant from the call's send amount
+  (`unsafe.OriginSend`). It requires `runtime.AssertOriginCall()` and
+  `cur.Previous().IsUserCall()`, so the deposit can't be claimed by an
+  intermediate realm or a `maketx run` script that reuses the send envelope.
+  It accepts exactly one coin, in ugnot, of at least 0.001 GNOT.
+- Coins leave the registry only in `release`, which only `RecordVerification`
+  (refund to the funder on rejection) and `RecordCompletion` (pay the grantee)
+  call. Each of those requires its caller to be realm B or C. Each milestone
+  can be settled once (`Settlement`), and the status machine allows only one
+  terminal state.
+- `Holdings()` (the bank balance) is checked against `Escrowed()` (the
+  bookkeeping) in the tests and shown on the dashboard.
+
 ## Limitations
 
 **Identity is an address, nothing more.** "Creator" and "verifier" are gno.land
@@ -39,7 +54,8 @@ the people involved, outside the chain.
 **Everything is public.** Titles, descriptions, notes and addresses are stored in
 realm state, which anyone can read. Don't put private data in a workflow.
 
-**No reassignment or expiry.** A verifier can't be changed, and a workflow
+**No cancel, reassignment or expiry.** If the reviewer never acts, the grant stays
+in escrow; only the reviewer's rejection returns it. A verifier can't be changed, and a workflow
 waiting for a verifier who never acts stays pending forever. This keeps the
 state machine small. Adding either one would need its own authorisation rule
 in the registry.

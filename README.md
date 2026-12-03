@@ -4,31 +4,42 @@
 
 **Live app:** https://manyhands-web.vercel.app · on gno.land Onyx testnet (`onyx-1`)
 
-manyhands is a gno.land dApp where a workflow passes through three independent
-realms. The registry (A) records it, the verification realm (B) approves or
-rejects it, and the completion realm (C) closes it. Each realm owns its own
-state and rules, and they talk through real cross-realm calls. The registry
-accepts a status change only from the realm that owns that step.
+**Grant milestone payouts on gno.land.** A funder locks a grant in escrow, a
+reviewer approves the work, and the grantee claims the payout. Each step lives
+in its own realm:
 
-![Workflow page: realm C refuses to complete a workflow that realm B has not approved](docs/screenshots/03-rejected-before-approval.png)
+- the registry (A) records the milestone and holds the money,
+- the verification realm (B) records the reviewer's decision,
+- the completion realm (C) lets the grantee claim it.
+
+No single party, and no single realm, can release the money alone. The
+registry pays out or refunds only when realm B or C tells it to, through real
+cross-realm calls, in the same transaction as the status change.
+
+![Milestone page: realm C refuses to pay out a milestone that realm B has not approved](docs/screenshots/03-rejected-before-approval.png)
 
 ## How it works
 
 ```
-user ──Create──► A registry ◄──RecordVerification── B verification ◄──Approve/Reject── verifier
-                    ▲
-                    └──RecordCompletion── C completion ◄──Complete── creator
-                                          (checks B approved, A approved, not done yet)
+funder ──Create + 5 GNOT──► A registry (escrow) ◄──RecordVerification── B verification ◄──Approve/Reject── reviewer
+                               │      ▲                 (reject → A refunds the funder)
+                               │      └──RecordCompletion── C completion ◄──Complete── grantee
+                               └── pays the grantee ◄──────┘ (checks B approved, A approved, not paid yet)
 ```
 
-- **Create** (A): validates input, records the creator and the assigned
-  verifier, and sets the status to `awaiting_verification`.
-- **Approve / Reject** (B): only the assigned verifier, only once, only while
-  the workflow is awaiting. B then calls A, which checks that the caller really
-  is realm B.
-- **Complete** (C): only the creator, only after approval, only once. C then
-  calls A, which checks that the caller really is realm C.
-- One transition table in `p/manyhands/flow` is checked on every status change.
+- **Fund** (A, `registry.Create`): validates input and takes the grant from
+  the call's send amount. It must be a direct user call, in ugnot, at least
+  0.001 GNOT. Records the funder, grantee and reviewer.
+- **Review** (B, `verification.Approve` / `Reject`): only the named reviewer,
+  only once, only while the milestone is awaiting review. B then calls A,
+  which checks the caller really is realm B. On a rejection, A refunds the
+  funder in the same transaction.
+- **Claim** (C, `completion.Complete`): only the grantee, only after approval,
+  only once. C then calls A, which checks the caller really is realm C and
+  sends the grant to the grantee.
+- One transition table in `p/manyhands/flow` is checked on every status
+  change. `registry.Holdings()` (the realm's actual bank balance) always
+  equals `registry.Escrowed()`, and the dashboard shows both.
 
 More detail: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Security model and
 limitations: [docs/SECURITY.md](docs/SECURITY.md).
@@ -53,9 +64,9 @@ docs/                  architecture, security, development, deployment, submissi
 | | |
 | --- | --- |
 | Realms and cross-realm calls | done; tested with filetests and on a real node |
-| Web app (Adena, live chain reads, tx refs) | done; 18-step e2e passes on local gnodev |
+| Web app (Adena, live chain reads, tx refs) | done; 20-step e2e passes on local gnodev |
 | Deploy script | done; tested against local gnodev |
-| Onyx deployment | deployed under `g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva`; smoke-tested with real txs, and with two Adena accounts in the live app. Hashes in [docs/SUBMISSION.md](docs/SUBMISSION.md) |
+| Onyx deployment | v2 (escrow) deployed under `g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/v2`; smoke-tested with real txs. Hashes in [docs/SUBMISSION.md](docs/SUBMISSION.md) |
 | Vercel | live at https://manyhands-web.vercel.app |
 
 ## Run it
@@ -78,9 +89,7 @@ Deploy to Onyx and Vercel: see [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Screenshots
 
-Live on onyx-1: [registry on gnoweb](https://onyx.testnets.gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/registry)
-
-![Workflow 1 completed on onyx-1](docs/screenshots/10-onyx-completed.png)
+Live on onyx-1: [registry on gnoweb](https://onyx.testnets.gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/v2/registry)
 
 
 From the e2e run against a local gnodev chain (`chain-id dev`); the data is
@@ -96,6 +105,7 @@ real local transactions, not Onyx.
 ## Limitations
 
 Participants are addresses; nobody's real-world identity is checked.
-"Verified" means the assigned address signed an approval, not that any
-off-chain fact was checked. All workflow data is public. Details are in
+"Approved" means the named reviewer signed an approval, not that any
+off-chain deliverable was checked. There is no cancel: if the reviewer never
+acts, the grant stays in escrow. All milestone data is public. Details are in
 [docs/SECURITY.md](docs/SECURITY.md).

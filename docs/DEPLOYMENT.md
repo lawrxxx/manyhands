@@ -14,6 +14,8 @@ Taken from the gno.land docs for Onyx (gno v1.8.1):
   **gnoweb** `https://onyx.testnets.gno.land`.
 - **Namespaces are enforced.** You can only add packages under your own
   address: `gno.land/r/<your-g1-address>/...` and `gno.land/p/<your-g1-address>/...`.
+  `scripts/build.sh` uses `.../manyhands/v2/...`. Packages are immutable, so a
+  changed version needs a new `MANYHANDS_VERSION` and `NEXT_PUBLIC_MANYHANDS_VERSION`.
   `scripts/build.sh` rewrites the `manyhands` paths for this.
 - **New code starts inert.** A package is enabled shortly after `addpkg` once
   the chain's review oracle passes it, and it can only import packages that
@@ -68,12 +70,12 @@ The script:
 environment, for example if the gas floor has risen.
 
 Check the result in a browser:
-`https://onyx.testnets.gno.land/r/<g1-address>/manyhands/registry`
+`https://onyx.testnets.gno.land/r/<g1-address>/manyhands/v2/registry`
 
 Or from the command line:
 
 ```bash
-gnokey query vm/qeval -data 'gno.land/r/<g1-address>/manyhands/registry.StatsJSON()' -remote https://rpc.onyx.testnets.gno.land:443
+gnokey query vm/qeval -data 'gno.land/r/<g1-address>/manyhands/v2/registry.StatsJSON()' -remote https://rpc.onyx.testnets.gno.land:443
 ```
 
 The packages can't be redeployed to the same path. To ship a change, deploy
@@ -104,10 +106,15 @@ deployment" banner and reads nothing. It never falls back to sample data.
 
 With Adena on the Onyx network (the app offers to switch or add it):
 
-1. Connect, then create a workflow naming a second address as verifier.
-2. Click **Send it anyway** on completion: realm C must refuse.
-3. Switch Adena to the verifier account and approve.
-4. Switch back to the creator and complete.
-5. Open each tx link and the realm pages on gnoweb.
+Use three accounts: funder, reviewer and grantee.
+
+1. As the funder, connect and fund a milestone with a small grant, naming the
+   reviewer and the grantee.
+2. Click **Send it anyway** on the completion card: realm C must refuse.
+3. As the reviewer, approve it.
+4. As the grantee, claim it. The grantee's balance rises by the grant, and the
+   dashboard shows escrow 0 and a backed balance.
+5. Fund a second milestone and reject it as the reviewer: the funder is
+   refunded.
 
 Record the hashes in `docs/SUBMISSION.md`.

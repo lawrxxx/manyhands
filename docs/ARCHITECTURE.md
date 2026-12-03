@@ -1,6 +1,6 @@
 # Architecture
 
-manyhands is three independent gno.land realms and one pure package. Each realm
+manyhands pays out grant milestones from escrow. It is three independent gno.land realms and one pure package. In the code, a milestone is a "workflow": creator = funder, verifier = reviewer, plus a grantee and an escrowed amount. Each realm
 owns its own state and enforces its own rules. The realms reach each other
 through real cross-realm calls.
 
@@ -36,7 +36,7 @@ through real cross-realm calls.
 | `gno.land/r/manyhands/completion` | realm C | one completion record per workflow |
 
 On Onyx these paths are deployed under the deployer's address,
-`gno.land/{p,r}/<g1addr>/manyhands/...`. `scripts/build.sh` rewrites them.
+`gno.land/{p,r}/<g1addr>/manyhands/v2/...`. `scripts/build.sh` rewrites them.
 
 ## Status machine
 
@@ -54,10 +54,10 @@ along an edge that does not exist.
 
 | action | function | checked by | rule |
 | --- | --- | --- | --- |
-| create | `registry.Create(title, description, verifier)` | A | valid input; the caller becomes the creator |
+| fund | `registry.Create(title, description, grantee, verifier)` + send | A | valid input; direct user call; one ugnot coin ≥ 0.001 GNOT held in escrow; the caller becomes the funder |
 | approve / reject | `verification.Approve(id, note)` / `Reject(id, reason)` | B | workflow exists, is awaiting verification, has no decision yet, caller is the assigned verifier; a reason is required to reject |
-| move status after a decision | `registry.RecordVerification` | A | caller must be **realm B** (`cur.Previous().PkgPath()`), the transition must be valid, the verifier must match |
-| complete | `completion.Complete(id)` | C | workflow exists, B approved it, A says approved, not already completed, caller is the creator |
+| move status after a decision | `registry.RecordVerification` | A | caller must be **realm B** (`cur.Previous().PkgPath()`), the transition must be valid, the verifier must match; a rejection refunds the funder |
+| claim payout | `completion.Complete(id)` | C | workflow exists, B approved it, A says approved, not already completed, caller is the grantee; A then sends the grant to the grantee |
 | move status after completion | `registry.RecordCompletion` | A | caller must be **realm C**, transition `approved → completed` |
 
 The rules are layered on purpose. Even if realm C had a bug, the registry would
