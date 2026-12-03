@@ -11,16 +11,16 @@ export function WorkflowRows({ items, empty }: { items: Workflow[] | undefined; 
   if (!items) return <RowsSkeleton />;
   if (items.length === 0) return <>{empty ?? <EmptyState title="No milestones yet" />}</>;
   return (
-    <ul className="divide-y divide-line border-y border-line">
+    <ul className="">
       {items.map((w) => (
         <li key={w.id}>
           <Link
             href={`/workflows/${w.id}`}
-            className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-1 py-4 transition-colors hover:bg-butter md:grid-cols-[6rem_minmax(0,1fr)_10rem_5rem]"
+            className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-1 py-4 md:grid-cols-[6rem_minmax(0,1fr)_10rem_5rem]"
           >
-            <span className="font-mono text-xs text-muted md:order-none">{w.ref}</span>
+            <span className="text-sm text-muted md:order-none">{w.ref}</span>
             <span className="col-span-2 min-w-0 md:col-span-1">
-              <span className="block truncate text-[15px] font-medium text-forest">{w.title}</span>
+              <span className="block truncate text-base font-bold text-forest">{w.title}</span>
               <span className="block truncate text-sm text-muted">
                 <span className="text-ink-soft">{formatGnot(w.amount)}</span> to <Address value={w.grantee} you={address} />
               </span>
@@ -28,7 +28,7 @@ export function WorkflowRows({ items, empty }: { items: Workflow[] | undefined; 
             <span>
               <StatusBadge status={w.status} />
             </span>
-            <span className="text-right text-xs text-muted">{timeAgo(w.createdTime)}</span>
+            <span className="text-right text-sm text-muted">{timeAgo(w.createdTime)}</span>
           </Link>
         </li>
       ))}
@@ -65,7 +65,7 @@ export function ActivityRows({
   if (!items) return <RowsSkeleton />;
   if (items.length === 0) return <>{empty ?? <EmptyState title="No activity yet" />}</>;
   return (
-    <ol className="divide-y divide-line border-y border-line">
+    <ol className="">
       {items.map((a) => (
         <li
           key={`${a.kind}-${a.workflowId}-${a.height}`}
@@ -74,21 +74,21 @@ export function ActivityRows({
             !compact && "md:grid-cols-[7rem_6rem_1fr_9rem_8rem]",
           )}
         >
-          <span className={cx("font-medium", KIND_STYLE[a.kind])}>{ACTIVITY_LABEL[a.kind]}</span>
+          <span className={cx("font-bold", KIND_STYLE[a.kind])}>{ACTIVITY_LABEL[a.kind]}</span>
           <span className="text-right md:text-left">
             {showWorkflow ? (
-              <Link href={`/workflows/${a.workflowId}`} className="font-mono text-xs text-forest underline decoration-emerald/50 underline-offset-2">
+              <Link href={`/workflows/${a.workflowId}`} className="text-sm text-forest underline">
                 {formatRef(a.workflowId)}
               </Link>
             ) : (
-              <span className="text-xs text-muted">{ACTIVITY_WHO[a.kind]}</span>
+              <span className="text-sm text-muted">{ACTIVITY_WHO[a.kind]}</span>
             )}
           </span>
           <span className="text-muted">
             by <Address value={a.actor} you={address} />
             <span className="sr-only"> via the {REALM_NAME[a.realm] ?? a.realm} realm</span>
           </span>
-          <span className={cx("text-xs text-muted", compact ? "text-right" : "md:text-right")}>{timeAgo(a.time)}</span>
+          <span className={cx("text-sm text-muted", compact ? "text-right" : "md:text-right")}>{timeAgo(a.time)}</span>
           <span className={cx(!compact && "md:text-right")}>
             <ActivityTx activity={a} />
           </span>
@@ -100,7 +100,7 @@ export function ActivityRows({
 
 function RowsSkeleton() {
   return (
-    <div className="space-y-4 border-y border-line py-4" aria-label="Loading">
+    <div className="space-y-4 py-4" aria-label="Loading">
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex items-center gap-4">
           <Skeleton className="w-16" />

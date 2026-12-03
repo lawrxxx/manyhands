@@ -44,8 +44,8 @@ export function Queue({
             disabled={s === "mine" && !address}
             onClick={() => setScope(s)}
             className={cx(
-              "min-h-10 rounded-full px-4 py-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-              effective === s ? "bg-forest text-butter" : "text-ink-soft hover:bg-butter",
+              "min-h-10 px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50",
+              effective === s ? "bg-forest text-butter" : "text-ink-soft ",
             )}
           >
             {s === "mine" ? mineLabel : "Everyone's"}
@@ -58,7 +58,6 @@ export function Queue({
       ) : (
         <WorkflowRows items={items} empty={<EmptyState title={effective === "mine" ? emptyMine : emptyAll} />} />
       )}
-      <p className="mt-3 text-xs text-muted">Showing the 50 most recent milestones.</p>
     </div>
   );
 }

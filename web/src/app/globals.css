@@ -1,92 +1,103 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. The theme is reset so only these values exist:
+ * two primary colours, three shades, four type sizes, two weights.
+ */
 @theme {
-  /* equinox palette */
+  --color-*: initial;
+  /* primaries */
   --color-forest: #0a3d2e;
-  --color-forest-soft: #145040;
-  --color-emerald: #12b76a;
   --color-lime: #d9ff6a;
+  /* shades */
+  --color-cream: #fff8d5;
+  --color-sand: #f1eac2;
+  --color-muted: #4b6a5e;
+
+  /* legacy names, mapped onto the same five values */
+  --color-paper: #fff8d5;
   --color-butter: #fff8d5;
-  --color-orange: #ff9f6b;
-  --color-plum: #6d2e5a;
-
-  /* semantic roles */
-  --color-paper: #fbf7ea; /* warm cream page */
-  --color-card: #fffdf6;
-  --color-ink: #0f2a22;
-  --color-ink-soft: #33473f;
-  --color-muted: #5f6f67;
-  --color-line: #e6e0cb;
-  --color-line-strong: #cfc7aa;
+  --color-card: #f1eac2;
+  --color-line: #f1eac2;
+  --color-line-strong: #4b6a5e;
+  --color-ink: #0a3d2e;
+  --color-ink-soft: #0a3d2e;
   --color-accent: #0a3d2e;
-
-  --color-wait: #8a4b14;
-  --color-wait-bg: #ffe9d9;
-  --color-ok: #0b7a46;
-  --color-ok-bg: #e2f6e9;
-  --color-bad: #a3263a;
-  --color-bad-bg: #fbe4e6;
+  --color-forest-soft: #0a3d2e;
+  --color-emerald: #0a3d2e;
+  --color-plum: #0a3d2e;
+  --color-orange: #d9ff6a;
+  --color-ok: #0a3d2e;
+  --color-bad: #0a3d2e;
+  --color-wait: #0a3d2e;
   --color-done: #0a3d2e;
-  --color-done-bg: #eaf7b8;
+  --color-ok-bg: #d9ff6a;
+  --color-done-bg: #d9ff6a;
+  --color-bad-bg: #f1eac2;
+  --color-wait-bg: #f1eac2;
 
-  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  --text-*: initial;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 1rem;
+  --text-base--line-height: 1.55;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.2;
+  --text-display: 2.5rem;
+  --text-display--line-height: 1.05;
+
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-bold: 700;
+
+  --font-*: initial;
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-sans: var(--font-public), system-ui, sans-serif;
 }
 
 html {
-  background: var(--color-paper);
-  color: var(--color-ink);
+  background: var(--color-cream);
+  color: var(--color-forest);
+  overflow-x: hidden;
 }
 
 body {
   font-family: var(--font-sans);
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
 ::selection {
-  background: #d9ff6a;
+  background: var(--color-lime);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-emerald);
+  outline: 2px solid var(--color-forest);
   outline-offset: 2px;
 }
 
-@keyframes pulse-soft {
-  50% {
-    opacity: 0.45;
-  }
-}
-
+/* static placeholder while chain data loads; no animation */
 .skeleton {
-  background: var(--color-line);
-  border-radius: 4px;
-  animation: pulse-soft 1.6s ease-in-out infinite;
+  background: var(--color-sand);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-
-html,
-body {
-  overflow-x: hidden;
-}
-
-/* the one expressive gradient: equinox band, used on the landing hero only */
-.equinox {
-  background:
-    radial-gradient(120% 90% at 100% 0%, #ff9f6b 0%, transparent 45%),
-    radial-gradient(90% 80% at 0% 100%, #6d2e5a 0%, transparent 55%),
-    linear-gradient(160deg, #12b76a 0%, #0a3d2e 55%);
+*,
+*::before,
+*::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
 }
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* no monospace anywhere: code-like values use the body face */
+code,
+kbd,
+samp,
+pre {
+  font-family: inherit;
+  font-size: inherit;
 }

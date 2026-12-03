@@ -27,8 +27,8 @@ function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
             href={item.href}
             onClick={onNavigate}
             className={cx(
-              "rounded-full px-3 py-2 text-[15px] transition-colors lg:text-sm",
-              active ? "bg-forest text-butter" : "text-ink-soft hover:bg-butter hover:text-forest",
+              " px-3 py-2 text-base ",
+              active ? "bg-forest text-butter" : "text-ink-soft ",
             )}
           >
             {item.label}
@@ -43,7 +43,7 @@ function StaticNavLinks() {
   return (
     <>
       {NAV.map((item) => (
-        <Link key={item.href} href={item.href} className="rounded-full px-3 py-2 text-sm text-ink-soft">
+        <Link key={item.href} href={item.href} className="px-3 py-2 text-sm text-ink-soft">
           {item.label}
         </Link>
       ))}
@@ -58,14 +58,13 @@ export function ConnectButton() {
     return (
       <div className="flex items-center gap-2">
         <span
-          className="inline-flex items-center gap-1.5 rounded-full border border-forest/20 bg-card px-3 py-1.5 font-mono text-xs text-forest"
+          className="inline-flex items-center gap-1.5 bg-card px-3 py-1.5 text-sm text-forest"
           title={`Connected wallet: ${address}`}
         >
-          <span className="size-2 rounded-full bg-emerald" aria-hidden />
           <span className="sr-only">Connected wallet </span>
           {shortAddr(address)}
         </span>
-        <Button variant="ghost" className="hidden min-h-9 px-2 text-xs sm:inline-flex" onClick={disconnect}>
+        <Button variant="ghost" className="hidden min-h-9 px-2 text-sm sm:inline-flex" onClick={disconnect}>
           Disconnect
         </Button>
       </div>
@@ -77,7 +76,7 @@ export function ConnectButton() {
         href="https://adena.app"
         target="_blank"
         rel="noreferrer"
-        className="inline-flex min-h-10 items-center rounded-full border border-forest/30 px-4 text-sm text-forest hover:border-forest"
+        className="inline-flex min-h-10 items-center px-4 text-sm text-forest"
       >
         Install Adena ↗
       </a>
@@ -88,7 +87,7 @@ export function ConnectButton() {
       <Button className="min-h-10 px-4 text-sm" onClick={connect} disabled={connecting || hasAdena === null}>
         {connecting ? "Connecting…" : "Connect wallet"}
       </Button>
-      {error && <span className="mt-1 max-w-56 text-right text-[11px] text-bad">{error}</span>}
+      {error && <span className="mt-1 max-w-56 text-right text-sm text-bad">{error}</span>}
     </div>
   );
 }
@@ -96,11 +95,10 @@ export function ConnectButton() {
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-20 border-b border-line bg-paper">
+    <header className="sticky top-0 z-20 bg-paper">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-6 px-5">
         <div className="flex items-center gap-10">
-          <Link href="/" className="flex items-center gap-2 font-serif text-[24px] leading-none tracking-tight text-forest">
-            <span className="size-3 rounded-full bg-emerald ring-4 ring-lime" aria-hidden />
+          <Link href="/" className="flex items-center gap-2 font-serif text-xl leading-none text-forest">
             manyhands
           </Link>
           <nav className="hidden items-center gap-1 lg:flex" aria-label="Main">
@@ -110,12 +108,12 @@ export function SiteHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-3">
-          <span className="hidden text-[11px] tracking-wide text-muted xl:inline" title={`${config.chainName} · ${config.rpcUrl}`}>
+          <span className="hidden text-sm text-muted xl:inline" title={`${config.chainName} · ${config.rpcUrl}`}>
             {config.chainId}
           </span>
           <ConnectButton />
           <button
-            className="min-h-10 rounded-full border border-line-strong px-4 text-sm text-forest lg:hidden"
+            className="min-h-10 px-4 text-sm text-forest lg:hidden"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
             aria-controls="mobile-nav"
@@ -125,7 +123,7 @@ export function SiteHeader() {
         </div>
       </div>
       {open && (
-        <nav id="mobile-nav" className="flex flex-col gap-1 border-t border-line px-4 py-3 lg:hidden" aria-label="Main">
+        <nav id="mobile-nav" className="flex flex-col gap-1 px-4 py-3 lg:hidden" aria-label="Main">
           <Suspense fallback={<StaticNavLinks />}>
             <NavLinks onNavigate={() => setOpen(false)} />
           </Suspense>

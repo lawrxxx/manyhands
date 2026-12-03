@@ -10,7 +10,6 @@ export function ActivityLog() {
   return (
     <>
       <ActivityRows items={data} />
-      <p className="mt-3 text-xs text-muted">Newest first · the 50 most recent entries.</p>
     </>
   );
 }

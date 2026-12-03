@@ -50,19 +50,19 @@ export function WorkflowDetail({ params }: { params: Promise<{ id: string }> }) 
 
   return (
     <div>
-      <Link href="/dashboard" className="inline-flex min-h-10 items-center text-sm text-ink-soft hover:text-forest">
+      <Link href="/dashboard" className="inline-flex min-h-10 items-center text-sm text-ink-soft ">
         ← Dashboard
       </Link>
       <header className="mt-2 mb-8">
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <StatusBadge status={w.status} />
-          <span className="font-mono text-xs text-muted">{w.ref}</span>
+          <span className="text-sm text-muted">{w.ref}</span>
         </div>
-        <h1 className="max-w-3xl font-serif text-[34px] leading-[1.08] tracking-tight break-words text-forest md:text-5xl">
+        <h1 className="max-w-3xl font-serif text-display break-words text-forest ">
           {w.title}
         </h1>
         {w.description && (
-          <p className="mt-4 max-w-2xl text-[16px] leading-relaxed break-words text-ink-soft">{w.description}</p>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed break-words text-ink-soft">{w.description}</p>
         )}
       </header>
 
@@ -74,14 +74,14 @@ export function WorkflowDetail({ params }: { params: Promise<{ id: string }> }) 
         </div>
         <div className="min-w-0 space-y-6">
           <Card className="p-6">
-            <h2 className="mb-5 font-serif text-2xl text-forest">Progress</h2>
+            <h2 className="mb-5 font-serif text-xl text-forest">Progress</h2>
             <Timeline status={w.status} />
           </Card>
         </div>
       </div>
 
       <section className="mt-12">
-        <h2 className="mb-4 font-serif text-2xl text-forest">Payment history</h2>
+        <h2 className="mb-4 font-serif text-xl text-forest">Payment history</h2>
         <ActivityRows items={activity.data} showWorkflow={false} />
       </section>
 
@@ -101,20 +101,16 @@ function AmountCard({ w }: { w: Workflow }) {
   return (
     <div
       className={cx(
-        "rounded-2xl p-6",
+        " p-6",
         w.settlement === "refunded" ? "bg-plum text-butter" : "bg-forest text-butter",
       )}
     >
-      <p className="text-sm text-butter/75">Grant</p>
-      <p className="mt-1 font-serif text-[44px] leading-none tabular-nums md:text-[56px]">{formatGnot(w.amount)}</p>
-      <p className="mt-4 inline-flex items-center gap-2 rounded-full bg-butter/10 px-3 py-1 text-sm">
-        <span
-          className={cx("size-2 rounded-full", w.settlement === "" ? "bg-lime" : w.settlement === "paid" ? "bg-emerald" : "bg-orange")}
-          aria-hidden
-        />
+      <p className="text-sm text-butter">Grant</p>
+      <p className="mt-1 font-serif text-display leading-none tabular-nums ">{formatGnot(w.amount)}</p>
+      <p className="mt-4 text-base font-bold text-lime">
         {s.label}
       </p>
-      <p className="mt-2 text-sm text-butter/70">{s.note}</p>
+      <p className="mt-2 text-sm text-butter">{s.note}</p>
     </div>
   );
 }
@@ -128,20 +124,20 @@ function People({ w }: { w: Workflow }) {
   ];
   return (
     <Card className="p-6">
-      <h2 className="mb-2 font-serif text-2xl text-forest">People</h2>
-      <ul className="divide-y divide-line">
+      <h2 className="mb-2 font-serif text-xl text-forest">People</h2>
+      <ul className="">
         {rows.map((r) => (
           <li key={r.role} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <p className="font-medium text-forest">
+              <p className="font-bold text-forest">
                 {r.role}
                 {address === r.addr && (
-                  <span className="ml-2 rounded-full bg-lime px-2 py-0.5 text-[11px] font-semibold">you</span>
+                  <span className="ml-2 bg-lime px-2 py-0.5 text-sm font-bold">you</span>
                 )}
               </p>
               <p className="text-sm text-muted">{r.what}</p>
             </div>
-            <span className="font-mono text-[13px] text-ink-soft" title={r.addr}>
+            <span className="text-sm text-ink-soft" title={r.addr}>
               {shortAddr(r.addr)}
             </span>
           </li>
@@ -179,7 +175,7 @@ function NextStep({ w, tx }: { w: Workflow; tx: Tx }) {
         <ClaimActions w={w} tx={tx} />
       ) : (
         <Waiting
-          title="Approved — waiting for the grantee to claim"
+          title="Approved, waiting for the grantee to claim"
           text={`The work was approved. Only the grantee (${shortAddr(w.grantee)}) can claim the ${formatGnot(w.amount)} payment.`}
           connectHint={!address ? "Are you the grantee? Connect your wallet to claim." : undefined}
         />
@@ -196,8 +192,8 @@ function NextStep({ w, tx }: { w: Workflow; tx: Tx }) {
   }
 
   return (
-    <Card className="border-2 border-forest/15 p-6">
-      <h2 className="mb-3 font-serif text-2xl text-forest">Next step</h2>
+    <Card className="p-6">
+      <h2 className="mb-3 font-serif text-xl text-forest">Next step</h2>
       {body}
       {d?.approved && d.note && w.status !== "rejected" && (
         <p className="mt-3 text-sm text-ink-soft">Reviewer&apos;s note: “{d.note}”</p>
@@ -214,8 +210,8 @@ function NextStep({ w, tx }: { w: Workflow; tx: Tx }) {
 function Waiting({ title, text, connectHint }: { title: string; text: string; connectHint?: string }) {
   return (
     <div>
-      <p className="font-medium text-forest">{title}</p>
-      <p className="mt-1 text-[15px] text-ink-soft">{text}</p>
+      <p className="font-bold text-forest">{title}</p>
+      <p className="mt-1 text-base text-ink-soft">{text}</p>
       {connectHint && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <ConnectButton />
@@ -229,8 +225,8 @@ function Waiting({ title, text, connectHint }: { title: string; text: string; co
 function Closed({ title, text }: { title: string; text: string }) {
   return (
     <div>
-      <p className="font-medium text-forest">{title}</p>
-      <p className="mt-1 text-[15px] text-ink-soft">{text}</p>
+      <p className="font-bold text-forest">{title}</p>
+      <p className="mt-1 text-base text-ink-soft">{text}</p>
     </div>
   );
 }
@@ -251,11 +247,11 @@ function ReviewActions({ w, tx }: { w: Workflow; tx: Tx }) {
 
   return (
     <div className="space-y-4">
-      <p className="text-[15px] text-ink-soft">
+      <p className="text-base text-ink-soft">
         You&apos;re the reviewer. Check the work against the description above, then decide.
       </p>
       <div>
-        <label htmlFor="note" className="mb-1.5 block text-sm font-medium text-forest">
+        <label htmlFor="note" className="mb-1.5 block text-sm font-bold text-forest">
           Note to the funder and grantee <span className="font-normal text-muted">· required to reject</span>
         </label>
         <input
@@ -264,7 +260,7 @@ function ReviewActions({ w, tx }: { w: Workflow; tx: Tx }) {
           onChange={(e) => setNote(e.target.value)}
           maxLength={280}
           placeholder="e.g. Delivered as described"
-          className="h-12 w-full rounded-xl border border-line-strong bg-card px-4 text-base focus:border-forest focus:ring-2 focus:ring-lime focus:outline-none"
+          className="h-12 w-full bg-card px-4 text-base focus:outline-none"
         />
       </div>
 
@@ -284,8 +280,8 @@ function ReviewActions({ w, tx }: { w: Workflow; tx: Tx }) {
           </Button>
         </div>
       ) : (
-        <div className="rounded-xl border border-forest/20 bg-butter p-4">
-          <p className="font-medium text-forest">
+        <div className="bg-butter p-4">
+          <p className="font-bold text-forest">
             {confirm === "approve" ? "Approve this work?" : "Reject this work?"}
           </p>
           <p className="mt-1 text-sm text-ink-soft">
@@ -325,7 +321,7 @@ function ClaimActions({ w, tx }: { w: Workflow; tx: Tx }) {
     );
   return (
     <div className="space-y-4">
-      <p className="text-[15px] text-ink-soft">
+      <p className="text-base text-ink-soft">
         Your work was approved. Claim the payment to receive {formatGnot(w.amount)} in this wallet. You can only claim
         once.
       </p>
@@ -357,9 +353,9 @@ function DeveloperDetails({
     ["Network", `${config.chainName} (${config.chainId})`],
     ["Milestone id", `${w.id} · ${w.ref}`],
     ["Funded in block", `${w.createdAt}`],
-    ["Funding reference", created ? <ActivityTx activity={created} /> : "—"],
-    ["Review reference", decided ? <ActivityTx activity={decided} /> : decision.data === null ? "not reviewed yet" : "—"],
-    ["Payment reference", completed ? <ActivityTx activity={completed} /> : completion.data === null ? "not claimed yet" : "—"],
+    ["Funding reference", created ? <ActivityTx activity={created} /> : ", "],
+    ["Review reference", decided ? <ActivityTx activity={decided} /> : decision.data === null ? "not reviewed yet" : ", "],
+    ["Payment reference", completed ? <ActivityTx activity={completed} /> : completion.data === null ? "not claimed yet" : ", "],
   ];
   const paths: [string, string][] = [
     ["Registry (holds the grant)", realms.registry],
@@ -378,8 +374,8 @@ function DeveloperDetails({
 
   return (
     <Disclosure summary="Developer details" className="mt-12">
-      <div className="space-y-5 rounded-2xl border border-line bg-card p-5 text-sm">
-        <dl className="divide-y divide-line">
+      <div className="space-y-5 bg-card p-5 text-sm">
+        <dl className="">
           {rows.map(([k, v]) => (
             <div key={k} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:justify-between sm:gap-6">
               <dt className="text-muted">{k}</dt>
@@ -387,7 +383,7 @@ function DeveloperDetails({
             </div>
           ))}
         </dl>
-        <ul className="space-y-1 font-mono text-xs break-all">
+        <ul className="space-y-1 text-sm break-all">
           {paths.map(([label, path]) => (
             <li key={path}>
               <span className="font-sans text-muted">{label}: </span>
@@ -398,12 +394,12 @@ function DeveloperDetails({
           ))}
         </ul>
         {forbidden && (
-          <div className="rounded-xl border border-dashed border-line-strong p-3 text-xs text-muted">
+          <div className="p-3 text-sm text-muted">
             The rules are enforced by the network, not this page. {forbidden.label}:{" "}
             <button
               onClick={() => tx.run(forbidden.run, "Unexpectedly accepted.", () => mutate(() => true))}
               disabled={tx.busy}
-              className="min-h-8 text-forest underline underline-offset-2 disabled:text-muted"
+              className="min-h-8 text-forest underline disabled:text-muted"
             >
               Send it anyway
             </button>{" "}

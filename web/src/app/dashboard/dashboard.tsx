@@ -23,14 +23,14 @@ export function Dashboard() {
       value: s?.awaitingVerification,
       note: "The reviewer hasn't decided yet.",
       href: "/verify",
-      tone: "bg-[#ffe9d9]",
+      tone: "bg-sand",
     },
     {
       label: "Approved, ready for payment",
       value: s?.approved,
       note: "The grantee can claim these now.",
       href: "/complete",
-      tone: "bg-lime/60",
+      tone: "bg-lime",
     },
     { label: "Payments completed", value: s?.completed, note: "Paid to grantees.", tone: "bg-card" },
   ];
@@ -69,18 +69,18 @@ export function Dashboard() {
       )}
 
       {mine.length > 0 && (
-        <section className="mb-8 rounded-2xl border-2 border-forest bg-lime/40 p-5">
-          <p className="font-medium text-forest">
+        <section className="mb-8 bg-lime p-5">
+          <p className="font-bold text-forest">
             {mine.length === 1 ? "1 milestone needs" : `${mine.length} milestones need`} your action
           </p>
           <ul className="mt-2 space-y-1 text-sm">
             {mine.map((w) => (
               <li key={w.id}>
-                <Link href={`/workflows/${w.id}`} className="text-forest underline underline-offset-2">
+                <Link href={`/workflows/${w.id}`} className="text-forest underline">
                   {w.title}
                 </Link>{" "}
                 <span className="text-ink-soft">
-                  — {w.status === "approved" ? `claim ${formatGnot(w.amount)}` : "review the work"}
+                 , {w.status === "approved" ? `claim ${formatGnot(w.amount)}` : "review the work"}
                 </span>
               </li>
             ))}
@@ -91,16 +91,15 @@ export function Dashboard() {
       <section className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4" aria-label="Milestones">
         {metrics.map((c) => {
           const body = (
-            <Card className={cx("h-full p-5 transition-colors", c.tone, c.href && "hover:border-forest")}>
-              <p className="text-sm font-medium text-forest">{c.label}</p>
-              <p className="mt-3 font-serif text-[44px] leading-none text-forest tabular-nums">
+            <Card className={cx("h-full p-5", c.tone, c.href && "")}>
+              <p className="text-sm font-bold text-forest">{c.label}</p>
+              <p className="mt-3 font-serif text-display leading-none text-forest tabular-nums">
                 {c.value !== undefined ? c.value : <Skeleton className="h-10 w-12" />}
               </p>
-              <p className="mt-3 text-sm text-ink-soft">{c.note}</p>
             </Card>
           );
           return c.href ? (
-            <Link key={c.label} href={c.href} className="rounded-2xl">
+            <Link key={c.label} href={c.href} className="">
               {body}
             </Link>
           ) : (
@@ -109,38 +108,36 @@ export function Dashboard() {
         })}
       </section>
 
-      <section className="mt-3 rounded-2xl bg-forest p-5 text-butter md:p-7" aria-label="Money">
+      <section className="mt-3 bg-forest p-5 text-butter md:p-7" aria-label="Money">
         <div className="flex flex-col gap-1 md:flex-row md:items-baseline md:justify-between">
-          <p className="text-sm text-butter/75">Money currently held</p>
+          <p className="text-sm text-butter">Money currently held</p>
           {backed !== undefined && (
             <p className={cx("text-sm", backed ? "text-lime" : "text-orange")}>
-              {backed ? "✓ Fully backed — every held grant is in the account" : "Held balance is below what is owed"}
+              {backed ? "✓ Fully backed, every held grant is in the account" : "Held balance is below what is owed"}
             </p>
           )}
         </div>
-        <p className="mt-2 font-serif text-[44px] leading-none tabular-nums md:text-6xl">
+        <p className="mt-2 font-serif text-display leading-none tabular-nums ">
           {s ? formatGnot(s.escrowed) : <Skeleton className="h-12 w-40 opacity-30" />}
         </p>
-        <dl className="mt-7 grid grid-cols-1 gap-4 border-t border-butter/15 pt-5 min-[420px]:grid-cols-2 lg:grid-cols-4">
+        <dl className="mt-7 grid grid-cols-1 gap-4 pt-5 min-[420px]:grid-cols-2 lg:grid-cols-4">
           {money.map((m) => (
             <div key={m.label}>
-              <dt className="flex items-center gap-2 text-sm text-butter/80">
-                <span className={cx("size-2.5 rounded-full", m.dot)} aria-hidden />
+              <dt className="flex items-center gap-2 text-sm text-butter">
                 {m.label}
               </dt>
-              <dd className="mt-1 text-xl font-medium tabular-nums">
+              <dd className="mt-1 text-xl font-bold tabular-nums">
                 {m.value !== undefined ? formatGnot(m.value) : "…"}
               </dd>
-              <dd className="text-xs text-butter/60">{m.note}</dd>
             </div>
           ))}
         </dl>
-        <Disclosure summary="Technical details" className="mt-5 [&_summary]:text-butter/60 [&_summary:hover]:text-lime">
-          <p className="text-xs text-butter/70">
-            &quot;Still held&quot; is the registry&apos;s own record (<code className="font-mono">Escrowed()</code>):{" "}
+        <Disclosure summary="Technical details" className="mt-5 [&_summary]:text-butter [&_summary:hover]:text-lime">
+          <p className="text-sm text-butter">
+            &quot;Still held&quot; is the registry&apos;s own record (<code className="">Escrowed()</code>):{" "}
             {s ? formatGnot(s.escrowed) : "…"}. The registry account&apos;s actual bank balance (
-            <code className="font-mono">Holdings()</code>) is {s ? formatGnot(s.holdings) : "…"}. Realm:{" "}
-            <span className="font-mono break-all">{realms.registry}</span> on {config.chainId}.
+            <code className="">Holdings()</code>) is {s ? formatGnot(s.holdings) : "…"}. Realm:{" "}
+            <span className="break-all">{realms.registry}</span> on {config.chainId}.
           </p>
         </Disclosure>
       </section>
@@ -148,8 +145,8 @@ export function Dashboard() {
       <div className="mt-14 grid gap-12 lg:grid-cols-[1.3fr_1fr]">
         <section>
           <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="font-serif text-2xl text-forest">Recent milestones</h2>
-            <Link href="/activity" className="text-sm text-ink-soft hover:text-forest">
+            <h2 className="font-serif text-xl text-forest">Recent milestones</h2>
+            <Link href="/activity" className="text-sm text-ink-soft ">
               Payment history →
             </Link>
           </div>
@@ -167,8 +164,8 @@ export function Dashboard() {
         </section>
         <section>
           <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="font-serif text-2xl text-forest">Recent activity</h2>
-            <Link href="/activity" className="text-sm text-ink-soft hover:text-forest">
+            <h2 className="font-serif text-xl text-forest">Recent activity</h2>
+            <Link href="/activity" className="text-sm text-ink-soft ">
               See all →
             </Link>
           </div>

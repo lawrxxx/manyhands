@@ -17,7 +17,7 @@ export function TxHash({ hash, className }: { hash: string; className?: string }
       target="_blank"
       rel="noreferrer"
       title={`${hash}\nOpen the transaction on the RPC node`}
-      className={cx("font-mono text-[12px] text-forest underline underline-offset-2 decoration-emerald/50 hover:underline", className)}
+      className={cx(" text-sm text-forest underline hover:underline", className)}
     >
       {shortHash(hash)} ↗
     </a>
@@ -28,7 +28,7 @@ export function TxHash({ hash, className }: { hash: string; className?: string }
 export function ActivityTx({ activity }: { activity: Activity }) {
   const { data, error, isLoading } = useActivityTx(activity);
   if (isLoading) return <span className="skeleton inline-block h-3 w-24 align-middle" aria-label="Loading transaction" />;
-  if (error || !data) return <span className="font-mono text-[12px] text-muted">block {activity.height}</span>;
+  if (error || !data) return <span className="text-sm text-muted">block {activity.height}</span>;
   return <TxHash hash={data} />;
 }
 
@@ -38,7 +38,7 @@ export function friendlyRealmError(raw: string): string {
   if (m.includes("only the assigned reviewer")) return "This action is only available to the assigned reviewer.";
   if (m.includes("only the grantee")) return "Only the grantee named on this milestone can claim the payment.";
   if (m.includes("rejection reason")) return "Please add a reason before rejecting.";
-  if (m.includes("not been approved") || m.includes("not approved") || m.includes("invalid transition") || m.includes("awaiting"))
+  if (m.includes("not been approved") || m.includes("not approved") || m.includes("invalid") || m.includes("awaiting"))
     return "This milestone cannot move to the next stage yet.";
   if (m.includes("already")) return "This step has already been completed for this milestone.";
   if (m.includes("grant too small")) return "The grant is too small. The minimum is 0.001 GNOT.";
@@ -64,10 +64,9 @@ export function TxNotice({ state, onDismiss }: { state: TxState; onDismiss?: () 
 
   if (state.phase === "signing" || state.phase === "confirming") {
     return (
-      <div role="status" className="flex items-start gap-3 rounded-2xl border border-forest/20 bg-butter px-4 py-3.5 text-sm">
-        <span className="mt-1.5 size-2.5 shrink-0 animate-pulse rounded-full bg-emerald" aria-hidden />
+      <div role="status" className="flex items-start gap-3 bg-butter px-4 py-3.5 text-sm">
         <div>
-          <p className="font-medium text-forest">
+          <p className="font-bold text-forest">
             {state.phase === "signing" ? "Waiting for you to approve in your wallet…" : "Processing on the network…"}
           </p>
           <p className="text-ink-soft">
@@ -82,13 +81,13 @@ export function TxNotice({ state, onDismiss }: { state: TxState; onDismiss?: () 
 
   if (state.phase === "success") {
     return (
-      <div role="status" className="rounded-2xl border border-emerald/30 bg-ok-bg px-4 py-3.5 text-sm">
-        <p className="font-medium text-ok">✓ Confirmed. {state.message}</p>
+      <div role="status" className="bg-ok-bg px-4 py-3.5 text-sm">
+        <p className="font-bold text-ok">✓ Confirmed. {state.message}</p>
         <p className="mt-1 text-ink-soft">
           Payment reference: <TxHash hash={state.receipt.hash} />
         </p>
         <Disclosure summary="Technical details" className="mt-1">
-          <p className="text-xs text-muted">
+          <p className="text-sm text-muted">
             Included in block {state.receipt.height} on {config.chainId}.
           </p>
         </Disclosure>
@@ -108,11 +107,11 @@ export function TxNotice({ state, onDismiss }: { state: TxState; onDismiss?: () 
             ? `Switch Adena to ${config.chainName} (${config.chainId}) and try again.`
             : "We couldn't complete this action. Your grant has not been updated.";
   return (
-    <div role="alert" className="rounded-2xl border border-bad/30 bg-bad-bg px-4 py-3.5 text-sm">
+    <div role="alert" className="bg-bad-bg px-4 py-3.5 text-sm">
       <div className="flex items-start justify-between gap-4">
-        <p className="font-medium text-bad">{ERROR_TITLE[error.kind]}</p>
+        <p className="font-bold text-bad">{ERROR_TITLE[error.kind]}</p>
         {onDismiss && (
-          <button onClick={onDismiss} className="min-h-8 text-xs text-bad/80 hover:text-bad" aria-label="Dismiss">
+          <button onClick={onDismiss} className="min-h-8 text-sm text-bad " aria-label="Dismiss">
             Dismiss
           </button>
         )}
@@ -133,9 +132,9 @@ export function TxNotice({ state, onDismiss }: { state: TxState; onDismiss?: () 
         </p>
       )}
       <Disclosure summary="Technical details" className="mt-1">
-        <p className="break-words font-mono text-xs text-ink-soft">{error.message}</p>
+        <p className="break-words text-sm text-ink-soft">{error.message}</p>
         {error.hash && (
-          <p className="mt-1 text-xs text-ink-soft">
+          <p className="mt-1 text-sm text-ink-soft">
             Reference: <TxHash hash={error.hash} />
           </p>
         )}

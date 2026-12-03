@@ -42,10 +42,10 @@ export function timelineSteps(status: Status): Step[] {
 }
 
 const DOT: Record<StepState, string> = {
-  done: "border-emerald bg-emerald text-white",
-  current: "border-forest bg-lime text-forest",
-  upcoming: "border-line-strong bg-card text-muted",
-  stopped: "border-plum bg-plum text-white",
+  done: " bg-emerald text-cream",
+  current: " bg-lime text-forest",
+  upcoming: " bg-card text-muted",
+  stopped: " bg-plum text-cream",
 };
 
 /** Vertical timeline; readable on a phone, no horizontal layout needed. */
@@ -66,7 +66,7 @@ export function Timeline({ status }: { status: Status }) {
           )}
           <span
             className={cx(
-              "relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-semibold",
+              "relative z-10 flex size-8 shrink-0 items-center justify-center text-sm font-bold",
               DOT[s.state],
             )}
             aria-hidden
@@ -74,10 +74,10 @@ export function Timeline({ status }: { status: Status }) {
             {s.state === "done" ? "✓" : s.state === "stopped" ? "×" : i + 1}
           </span>
           <div className="min-w-0 pt-1">
-            <p className={cx("font-medium", s.state === "upcoming" ? "text-muted" : "text-forest")}>
+            <p className={cx("font-bold", s.state === "upcoming" ? "text-muted" : "text-forest")}>
               {s.title}
               {s.state === "current" && (
-                <span className="ml-2 rounded-full bg-lime px-2 py-0.5 text-[11px] font-semibold text-forest">now</span>
+                <span className="ml-2 bg-lime px-2 py-0.5 text-sm font-bold text-forest">now</span>
               )}
             </p>
             <p className="mt-0.5 text-sm text-ink-soft">{s.detail}</p>

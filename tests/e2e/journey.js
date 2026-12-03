@@ -138,7 +138,7 @@ async function sendForbidden(page) {
   await page.getByRole("button", { name: "Approve work" }).click();
   await page.getByRole("button", { name: "Yes, approve" }).click();
   await page.getByText(/Confirmed\. Work approved/).waitFor({ timeout: 60_000 });
-  await page.getByText("Approved — waiting for the grantee to claim").waitFor({ timeout: 30_000 });
+  await page.getByText("Approved, waiting for the grantee to claim").waitFor({ timeout: 30_000 });
   await page.getByText("Reviewer's note: “Indexer is live and the guide works.”").waitFor();
   ok(true, "reviewer approves only after confirming; success shown after the chain confirms");
   await shot(page, "04-approved");

@@ -140,11 +140,11 @@ export function CreateForm() {
                   >
                     <span
                       className={cx(
-                        "h-1.5 w-full rounded-full",
+                        "h-1.5 w-full",
                         state === "done" ? "bg-emerald" : state === "current" ? "bg-forest" : "bg-line",
                       )}
                     />
-                    <span className={cx("text-sm", state === "todo" ? "text-muted" : "font-medium text-forest")}>
+                    <span className={cx("text-sm", state === "todo" ? "text-muted" : "font-bold text-forest")}>
                       {n}. {label}
                     </span>
                   </button>
@@ -155,7 +155,7 @@ export function CreateForm() {
 
           {step === 1 && (
             <div className="space-y-7">
-              <Field id="title" label="Milestone title" hint={`${bytes(title)}/${MAX_TITLE}`} error={show("title")}>
+              <Field id="title" label="Milestone title" error={show("title")}>
                 <input
                   id="title"
                   value={title}
@@ -170,7 +170,6 @@ export function CreateForm() {
                 id="description"
                 label="What needs to be delivered"
                 optional
-                hint={`${bytes(description)}/${MAX_DESC}`}
                 error={show("description")}
               >
                 <textarea
@@ -183,7 +182,7 @@ export function CreateForm() {
                   className={cx(inputClass(!!show("description")), "h-auto resize-none py-3")}
                 />
               </Field>
-              <Field id="amount" label="Grant amount" hint="in GNOT" error={show("amount")}>
+              <Field id="amount" label="Grant amount" error={show("amount")}>
                 <div className="relative">
                   <input
                     id="amount"
@@ -191,10 +190,10 @@ export function CreateForm() {
                     value={amount}
                     onChange={(e) => setAmount(e.target.value.replace(",", "."))}
                     placeholder="5"
-                    className={cx(inputClass(!!show("amount")), "h-16 pr-20 font-serif text-3xl text-forest")}
+                    className={cx(inputClass(!!show("amount")), "h-16 pr-20 font-serif text-xl text-forest")}
                     autoComplete="off"
                   />
-                  <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm font-medium text-muted">
+                  <span className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-sm font-bold text-muted">
                     GNOT
                   </span>
                 </div>
@@ -216,15 +215,15 @@ export function CreateForm() {
                   placeholder="g1…"
                   spellCheck={false}
                   autoCapitalize="off"
-                  className={cx(inputClass(!!show("grantee")), "font-mono text-[14px]")}
+                  className={cx(inputClass(!!show("grantee")), " text-sm")}
                 />
               </Field>
 
               <fieldset>
-                <legend className="mb-1 text-[15px] font-medium text-forest">Reviewer</legend>
+                <legend className="mb-1 text-base font-bold text-forest">Reviewer</legend>
                 <p className="mb-3 text-sm text-ink-soft">
                   The person who checks the work. Only they can approve it (releasing the payment) or reject it
-                  (refunding you). Pick someone you trust to respond — there is no cancel.
+                  (refunding you). Pick someone you trust to respond, there is no cancel.
                 </p>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <Choice checked={who === "other"} onChange={() => setWho("other")} title="Someone else">
@@ -242,10 +241,10 @@ export function CreateForm() {
                     placeholder="g1…"
                     spellCheck={false}
                     autoCapitalize="off"
-                    className={cx(inputClass(!!show("verifier")), "mt-3 font-mono text-[14px]")}
+                    className={cx(inputClass(!!show("verifier")), "mt-3 text-sm")}
                   />
                 ) : (
-                  <p className="mt-3 font-mono text-[13px] break-all text-muted">
+                  <p className="mt-3 text-sm break-all text-muted">
                     {address ?? "Connect your wallet to use your address."}
                   </p>
                 )}
@@ -258,18 +257,18 @@ export function CreateForm() {
             <div className="space-y-6">
               <Card className="overflow-hidden">
                 <div className="bg-forest px-5 py-5 text-butter">
-                  <p className="text-sm text-butter/75">You deposit</p>
-                  <p className="mt-1 font-serif text-[44px] leading-none tabular-nums">{formatGnot(ugnot)}</p>
-                  <p className="mt-2 text-sm text-butter/75">plus a small network fee, shown in your wallet</p>
+                  <p className="text-sm text-butter">You deposit</p>
+                  <p className="mt-1 font-serif text-display leading-none tabular-nums">{formatGnot(ugnot)}</p>
+                  <p className="mt-2 text-sm text-butter">plus a small network fee, shown in your wallet</p>
                 </div>
-                <dl className="divide-y divide-line px-5 text-sm">
+                <dl className="px-5 text-sm">
                   <Summary label="Milestone">{title.trim()}</Summary>
                   {description.trim() && <Summary label="Deliverable">{description.trim()}</Summary>}
                   <Summary label="Paid to (grantee)">
-                    <span className="font-mono text-[13px] break-all">{granteeAddr}</span>
+                    <span className="text-sm break-all">{granteeAddr}</span>
                   </Summary>
                   <Summary label="Approved by (reviewer)">
-                    <span className="font-mono text-[13px] break-all">{verifierAddr}</span>
+                    <span className="text-sm break-all">{verifierAddr}</span>
                     {verifierAddr === address && <span className="ml-1 text-muted">(you)</span>}
                   </Summary>
                   <Summary label="Network">
@@ -278,7 +277,7 @@ export function CreateForm() {
                 </dl>
               </Card>
 
-              <label className="flex cursor-pointer gap-3 rounded-2xl border border-line bg-butter p-4 text-sm">
+              <label className="flex cursor-pointer gap-3 bg-butter p-4 text-sm">
                 <input
                   type="checkbox"
                   checked={agreed}
@@ -294,7 +293,7 @@ export function CreateForm() {
               {touched && !agreed && <p className="-mt-3 text-sm text-bad">Please confirm before depositing.</p>}
 
               <Disclosure summary="Technical details: the exact transaction">
-                <div className="rounded-xl border border-line bg-card p-4 font-mono text-xs break-all text-ink-soft">
+                <div className="bg-card p-4 text-sm break-all text-ink-soft">
                   <p>
                     <span className="text-muted">call</span> {realms.registry}.Create
                   </p>
@@ -313,7 +312,7 @@ export function CreateForm() {
             </div>
           )}
 
-          <div className="mt-8 space-y-4 border-t border-line pt-6">
+          <div className="mt-8 space-y-4 pt-6">
             {!isConfigured ? (
               <p className="text-sm text-wait">This site isn&apos;t connected to a live deployment.</p>
             ) : (
@@ -339,9 +338,6 @@ export function CreateForm() {
                 )}
               </div>
             )}
-            {step === 3 && address && tx.state.phase === "idle" && (
-              <p className="text-xs text-muted">Your wallet will show the amount and fee before anything is sent.</p>
-            )}
             <TxNotice state={tx.state} onDismiss={tx.reset} />
             {tx.state.phase === "success" && (
               <ButtonLink href="/dashboard" variant="secondary">
@@ -353,25 +349,22 @@ export function CreateForm() {
 
         <aside className="space-y-4">
           <Card className="bg-butter p-6">
-            <p className="font-serif text-2xl text-forest">What happens next</p>
+            <p className="font-serif text-xl text-forest">What happens next</p>
             <ol className="mt-4 space-y-4 text-sm leading-relaxed text-ink-soft">
               <li>
-                <span className="font-medium text-forest">1. You deposit.</span> The grant is held safely — not by you,
+                <span className="font-bold text-forest">1. You deposit.</span> The grant is held safely, not by you,
                 not by the grantee.
               </li>
               <li>
-                <span className="font-medium text-forest">2. The reviewer decides.</span> Approve releases it to the
+                <span className="font-bold text-forest">2. The reviewer decides.</span> Approve releases it to the
                 grantee. Reject sends it straight back to you.
               </li>
               <li>
-                <span className="font-medium text-forest">3. The grantee claims.</span> Once approved, they claim the
+                <span className="font-bold text-forest">3. The grantee claims.</span> Once approved, they claim the
                 payment, exactly once.
               </li>
             </ol>
           </Card>
-          <p className="px-1 text-xs leading-relaxed text-muted">
-            Milestone details are stored publicly. Don&apos;t include anything private.
-          </p>
         </aside>
       </div>
     </>
@@ -389,8 +382,8 @@ function Summary({ label, children }: { label: string; children: React.ReactNode
 
 function inputClass(invalid: boolean) {
   return cx(
-    "h-12 w-full rounded-xl border bg-card px-4 text-base transition-colors placeholder:text-muted/60 focus:border-forest focus:ring-2 focus:ring-lime focus:outline-none",
-    invalid ? "border-bad/60" : "border-line-strong",
+    "h-12 w-full bg-card px-4 text-base placeholder:text-muted focus:outline-none",
+    invalid ? "" : "",
   );
 }
 
@@ -412,10 +405,10 @@ function Field({
   return (
     <div>
       <div className="mb-2 flex items-baseline justify-between">
-        <label htmlFor={id} className="text-[15px] font-medium text-forest">
+        <label htmlFor={id} className="text-base font-bold text-forest">
           {label} {optional && <span className="font-normal text-muted">· optional</span>}
         </label>
-        {hint && <span className="font-mono text-[11px] text-muted">{hint}</span>}
+        {hint && <span className="text-sm text-muted">{hint}</span>}
       </div>
       {children}
       {error && <p className="mt-1.5 text-sm text-bad">{error}</p>}
@@ -437,13 +430,13 @@ function Choice({
   return (
     <label
       className={cx(
-        "flex min-h-14 cursor-pointer gap-3 rounded-xl border bg-card p-3.5 transition-colors",
-        checked ? "border-forest ring-2 ring-lime" : "border-line hover:border-line-strong",
+        "flex min-h-14 cursor-pointer gap-3 bg-card p-3.5",
+        checked ? "" : "",
       )}
     >
       <input type="radio" checked={checked} onChange={onChange} className="mt-1 size-4 accent-forest" />
       <span>
-        <span className="block text-sm font-medium">{title}</span>
+        <span className="block text-sm font-bold">{title}</span>
         <span className="block text-sm text-muted">{children}</span>
       </span>
     </label>

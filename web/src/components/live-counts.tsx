@@ -16,20 +16,19 @@ export function LiveCounts() {
     ["Paid to grantees", data && formatGnot(data.paidOut)],
   ];
   return (
-    <div className="rounded-2xl bg-forest p-6 text-butter">
+    <div className="bg-forest p-6 text-butter">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold tracking-[0.14em] text-lime uppercase">Live from the network</p>
-        <span className="flex items-center gap-1.5 text-[11px] text-butter/70">
-          <span className={`size-2 rounded-full ${data ? "bg-lime" : "bg-butter/30"}`} aria-hidden />
+        <p className="text-sm font-bold text-lime">Live from the network</p>
+        <span className="flex items-center gap-1.5 text-sm text-butter">
           {data ? "live" : error ? "unavailable" : isConfigured ? "loading" : "not configured"}
         </span>
       </div>
-      <dl className="mt-3 divide-y divide-butter/15">
+      <dl className="mt-3">
         {rows.map(([label, value]) => (
           <div key={label} className="flex items-baseline justify-between gap-4 py-3">
-            <dt className="text-sm text-butter/75">{label}</dt>
-            <dd className="font-serif text-2xl tabular-nums">
-              {value !== undefined ? value : error || !isConfigured ? "—" : <Skeleton className="h-6 w-10 opacity-30" />}
+            <dt className="text-sm text-butter">{label}</dt>
+            <dd className="font-serif text-xl tabular-nums">
+              {value !== undefined ? value : error || !isConfigured ? ", " : <Skeleton className="h-6 w-10 opacity-30" />}
             </dd>
           </div>
         ))}

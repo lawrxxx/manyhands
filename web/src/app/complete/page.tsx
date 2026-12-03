@@ -8,7 +8,7 @@ export default function Page() {
   return (
     <>
       <PageHeader eyebrow="Claim payment" title="Approved and ready to be paid.">
-        Once the reviewer approves a milestone, its grantee can claim the payment — once, and only to their own wallet.
+        Once the reviewer approves a milestone, its grantee can claim the payment, once, and only to their own wallet.
         Open a milestone to claim it.
       </PageHeader>
       <Queue
