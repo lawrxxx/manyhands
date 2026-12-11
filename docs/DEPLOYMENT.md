@@ -79,7 +79,8 @@ gnokey query vm/qeval -data 'gno.land/r/<g1-address>/manyhands/v3/registry.Stats
 ```
 
 The packages can't be redeployed to the same path. To ship a change, deploy
-from a new key (a new namespace) and point the app at it.
+under a new version segment (`MANYHANDS_VERSION=v4 scripts/deploy-onyx.sh <key>`)
+and set `NEXT_PUBLIC_MANYHANDS_VERSION` to match. A new key also works.
 
 ## 3. Web app on Vercel
 

@@ -3,7 +3,7 @@
 #
 #   scripts/build.sh <namespace> [outdir]
 #
-# MANYHANDS_VERSION (default v2) is added to every path, e.g.
+# MANYHANDS_VERSION (default v3) is added to every path, e.g.
 # gno.land/r/<g1...>/manyhands/v3/registry. Published packages are
 # immutable, so a new version of the realms needs new paths.
 #

@@ -49,6 +49,23 @@ three accounts on a local chain.
 - App: https://manyhands-web.vercel.app
 - Realms on Onyx: https://onyx.testnets.gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/v3/registry
 
+## Verification status (checked 2026-12-11)
+
+| package (v3) | on onyx-1 | addpkg block | GPAS | on-chain source = repo |
+| --- | --- | --- | --- | --- |
+| `p/.../manyhands/v3/flow` | yes | 1595681 | passed 2026-12-03 12:16 UTC | identical |
+| `r/.../manyhands/v3/registry` | yes | 1595684 | passed 2026-12-03 12:17 UTC | identical |
+| `r/.../manyhands/v3/verification` | yes | 1595693 | passed 2026-12-03 12:17 UTC | identical |
+| `r/.../manyhands/v3/completion` | yes | 1595702 | passed 2026-12-03 12:18 UTC | identical |
+
+- GPAS: `https://gpas.onyx.testnets.gno.land/?path=<package path>`.
+- All nine transactions in the table above were confirmed `success: true` on
+  the onyx indexer (blocks 1595681 to 1595717).
+- Onyx runs gno v1.8.1-rc.1. Locally, with gno built from that tag:
+  `gno lint`, `gno test ./...` (flow unit tests and the scenario filetests)
+  and `scripts/test-integration.sh` (in-memory node) all pass, and
+  `next build` succeeds.
+
 ## Transaction references (Onyx)
 
 The current version (v3: escrow, review deadline and reclaim) is deployed on `onyx-1`:
@@ -77,8 +94,8 @@ The rules for separate accounts are covered by the integration test and the
 e2e journey.
 
 v2 is still on chain under `gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/v2/`, and
-the version without escrow (v1) is on chain under
-`gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/`. Its two workflows were run with real
+the version without escrow (v1) is on chain under the unversioned path
+`gno.land/r/g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva/manyhands/` (there is no `.../manyhands/v1/` path). Its two workflows were run with real
 transactions, including one with two separate Adena accounts in the live app.
 Packages on gno.land are immutable, so each version has its own path.
 

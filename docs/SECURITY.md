@@ -59,7 +59,9 @@ realm state, which anyone can read. Don't put private data in a workflow.
 **Review deadline, no reassignment.** Each grant sets a review deadline of 1 to
 365 days. If the reviewer has not decided by then, the funder can call
 `Reclaim` and the full grant returns to them. Before the deadline nobody can
-cancel. A reviewer can't be changed. Once approved, a grant can no longer be
+cancel. The deadline does not stop the reviewer: until the funder actually
+reclaims, a late approval or rejection is still accepted, and whichever
+transaction lands first wins. A reviewer can't be changed. Once approved, a grant can no longer be
 reclaimed; it waits for the grantee to claim.
 
 **Self-dealing is allowed.** Nothing stops one address being funder, reviewer
@@ -83,8 +85,10 @@ would want an AVL tree for state.
 
 ## Web app
 
-- The `/api/rpc` proxy only forwards `vm/qeval_json` reads of the manyhands
-  query functions; anything else gets 400 "query not allowed".
+- The `/api/rpc` proxy forwards only `abci_query`, `block`, `block_results`,
+  `tx` and `status`. `abci_query` is further limited to `vm/qeval_json` reads
+  of the manyhands JSON query functions on this deployment; anything else
+  gets 400 "query not allowed".
 - Actions are only shown to the account allowed to take them. A send that the
   network hasn't confirmed yet is shown as "Still processing", never as done.
 
@@ -94,8 +98,6 @@ would want an AVL tree for state.
 - The app shows a result as done only after the node returns the transaction
   in a block. A transaction refused in simulation has no hash, and the app
   shows none.
-- `/api/rpc` is a read-only proxy: it forwards only `abci_query`, `block`,
-  `block_results`, `tx` and `status`.
 - `tests/e2e/wallet-shim.js` replaces Adena with local `gnokey` test keys. It's
   test-only, is injected only by the Playwright script, and is never imported
   by the app.
