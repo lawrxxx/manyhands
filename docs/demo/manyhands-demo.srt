@@ -1,0 +1,176 @@
+1
+00:00:00,000 --> 00:00:02,472
+Grant programs pay in milestones.
+
+2
+00:00:02,647 --> 00:00:05,479
+But usually one admin controls the money, and
+
+3
+00:00:05,375 --> 00:00:08,080
+can pay early, pay twice, or not pay
+
+4
+00:00:07,976 --> 00:00:08,707
+at all.
+
+5
+00:00:09,067 --> 00:00:10,332
+This is manyhands.
+
+6
+00:00:10,507 --> 00:00:14,848
+manyhands splits every grant across three independent gno.land
+
+7
+00:00:14,768 --> 00:00:15,533
+realms.
+
+8
+00:00:15,708 --> 00:00:17,983
+The registry holds the money in escrow.
+
+9
+00:00:18,216 --> 00:00:20,839
+Verification records the reviewer's decision.
+
+10
+00:00:20,933 --> 00:00:23,138
+Completion lets the grantee claim.
+
+11
+00:00:23,371 --> 00:00:25,251
+None of them trusts the others:
+
+12
+00:00:25,310 --> 00:00:27,736
+the registry only moves money when the right
+
+13
+00:00:27,655 --> 00:00:28,862
+realm calls it.
+
+14
+00:00:29,408 --> 00:00:32,113
+Here's the live app on the Onyx testnet.
+
+15
+00:00:32,288 --> 00:00:34,423
+Everything on screen is read straight from the
+
+16
+00:00:34,331 --> 00:00:35,085
+realms.
+
+17
+00:00:35,213 --> 00:00:38,568
+Six milestones funded with real GNOT.
+
+18
+00:00:38,592 --> 00:00:42,271
+Three paid out, three refunded, nothing left held.
+
+19
+00:00:42,504 --> 00:00:44,535
+And the app checks that the registry's bank
+
+20
+00:00:44,443 --> 00:00:46,381
+balance matches its own books.
+
+21
+00:00:46,672 --> 00:00:49,771
+This milestone was funded, approved by its reviewer
+
+22
+00:00:49,679 --> 00:00:52,697
+through the verification realm, then claimed through the
+
+23
+00:00:52,594 --> 00:00:53,800
+completion realm.
+
+24
+00:00:54,161 --> 00:00:56,343
+The registry paid the grantee in the same
+
+25
+00:00:56,227 --> 00:00:57,295
+transaction.
+
+26
+00:00:57,655 --> 00:00:59,222
+This one was rejected.
+
+27
+00:00:59,513 --> 00:01:02,624
+The funder was refunded automatically, in the same
+
+28
+00:01:02,520 --> 00:01:04,412
+transaction as the decision.
+
+29
+00:01:04,865 --> 00:01:08,046
+Every step links to its transaction, so anyone
+
+30
+00:01:07,930 --> 00:01:09,299
+can check it on chain.
+
+31
+00:01:09,591 --> 00:01:12,585
+The realms are public on gno.land.
+
+32
+00:01:12,714 --> 00:01:15,244
+Anyone can read their state and their source.
+
+33
+00:01:15,338 --> 00:01:19,644
+And all four packages passed gno.land's automated package
+
+34
+00:01:19,529 --> 00:01:20,248
+checks.
+
+35
+00:01:20,423 --> 00:01:22,396
+The rules live in the realms, not in
+
+36
+00:01:22,281 --> 00:01:23,324
+the web page.
+
+37
+00:01:23,558 --> 00:01:26,819
+On a real gno.land node, a stranger can't
+
+38
+00:01:26,692 --> 00:01:27,516
+approve.
+
+39
+00:01:27,575 --> 00:01:30,337
+The reviewer can't skip the verification realm.
+
+40
+00:01:30,396 --> 00:01:33,146
+A deployed attacker realm can't forge a payout.
+
+41
+00:01:33,113 --> 00:01:35,085
+And a grantee can't claim twice.
+
+42
+00:01:35,179 --> 00:01:36,095
+manyhands.
+
+43
+00:01:36,154 --> 00:01:37,442
+Independent realms.
+
+44
+00:01:37,536 --> 00:01:39,068
+One shared outcome.
+

@@ -6,6 +6,11 @@
 const RPC_URL =
   process.env.GNO_RPC_URL ?? process.env.NEXT_PUBLIC_GNO_RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
 
+export const maxDuration = 30;
+
+const ATTEMPTS = 4;
+const ATTEMPT_TIMEOUT_MS = 6_000;
+
 const ALLOWED = new Set(["abci_query", "block", "block_results", "tx", "status"]);
 
 // abci_query is limited to this app's own read functions on this
@@ -44,20 +49,28 @@ export async function POST(req: Request) {
     return Response.json({ error: "query not allowed" }, { status: 400 });
   }
 
-  try {
-    const upstream = await fetch(RPC_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: body.method, params }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(15_000),
-    });
-    const text = await upstream.text();
-    return new Response(text, {
-      status: upstream.ok ? 200 : 502,
-      headers: { "content-type": "application/json", "cache-control": "no-store" },
-    });
-  } catch {
-    return Response.json({ error: "RPC node unreachable" }, { status: 502 });
+  // The public node is sometimes slow or drops requests. Every method this
+  // proxy allows is a read, so it is safe to retry a few times with a short
+  // timeout per attempt instead of failing the page on one bad answer.
+  const payload = JSON.stringify({ jsonrpc: "2.0", id: 1, method: body.method, params });
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
+    try {
+      const upstream = await fetch(RPC_URL, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: payload,
+        cache: "no-store",
+        signal: AbortSignal.timeout(ATTEMPT_TIMEOUT_MS),
+      });
+      if (upstream.status >= 500 && attempt < ATTEMPTS) continue;
+      const text = await upstream.text();
+      return new Response(text, {
+        status: upstream.ok ? 200 : 502,
+        headers: { "content-type": "application/json", "cache-control": "no-store" },
+      });
+    } catch {
+      // timeout or connection error: try again
+    }
   }
+  return Response.json({ error: "RPC node unreachable" }, { status: 502 });
 }
