@@ -60,6 +60,11 @@ function StaticNavLinks() {
 export function ConnectButton() {
   const { address, hasAdena, connecting, connect, disconnect, error } =
     useWallet();
+  const pathname = usePathname();
+
+  // /deploy runs on mainnet with its own connect button; this one would
+  // switch Adena back to the testnet.
+  if (pathname?.startsWith("/deploy")) return null;
 
   if (address) {
     return (
