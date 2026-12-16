@@ -5,7 +5,7 @@
 #
 #   scripts/gen-deploy-bundle.sh [namespace]
 set -euo pipefail
-NS="${1:-g18s9gxc7e3dfdndcdygcyusguslh7d8hy9d5yva}"
+NS="${1:-g1kh3qgzy35h09wlz7um58jqu0zvckrvk9cmvvrm}"
 VERSION="${MANYHANDS_VERSION:-v3}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
