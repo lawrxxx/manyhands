@@ -60,11 +60,6 @@ function StaticNavLinks() {
 export function ConnectButton() {
   const { address, hasAdena, connecting, connect, disconnect, error } =
     useWallet();
-  const pathname = usePathname();
-
-  // /deploy runs on mainnet with its own connect button; this one would
-  // switch Adena back to the testnet.
-  if (pathname?.startsWith("/deploy")) return null;
 
   if (address) {
     return (
@@ -151,7 +146,9 @@ export function SiteHeader() {
           >
             {config.chainId}
           </span>
-          <ConnectButton />
+          <Suspense fallback={null}>
+            <HeaderConnect />
+          </Suspense>
           <button
             className="min-h-10 px-4 text-sm text-forest lg:hidden"
             onClick={() => setOpen((o) => !o)}
@@ -175,4 +172,11 @@ export function SiteHeader() {
       )}
     </header>
   );
+}
+
+// /deploy runs on mainnet with its own connect button; the header one would
+// switch Adena back to the testnet.
+function HeaderConnect() {
+  const pathname = usePathname();
+  return pathname?.startsWith("/deploy") ? null : <ConnectButton />;
 }
