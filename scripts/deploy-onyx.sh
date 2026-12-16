@@ -17,6 +17,15 @@
 #   GNOKEY_ARGS  extra flags passed to every gnokey call
 #   MANYHANDS_VERSION (v3) path segment; published packages are immutable,
 #                so redeploying changed realms needs a new version
+#   RETRY_SECS   (10) pause between attempts while an import is not enabled yet
+#   ATTEMPTS     (6)  addpkg attempts per package
+#   READY_POLLS  (30) reads (every RETRY_SECS) while waiting for a realm
+#
+# On mainnet a package that passes review is only enabled about an hour
+# later, and each package waits for the one it imports, so use e.g.:
+#   CHAIN_ID=gnoland-1 REMOTE=https://rpc.gno.land:443 GAS_FEE=100000ugnot \
+#   RETRY_SECS=60 ATTEMPTS=180 READY_POLLS=180 scripts/deploy-onyx.sh <key>
+# A refused simulation is not broadcast, so retries cost nothing.
 set -euo pipefail
 
 KEY="${1:?usage: $0 <gnokey-key-name>}"
@@ -25,6 +34,9 @@ REMOTE="${REMOTE:-https://rpc.onyx.testnets.gno.land:443}"
 GAS_WANTED="${GAS_WANTED:-30000000}"
 GAS_FEE="${GAS_FEE:-1000000ugnot}"
 read -r -a EXTRA <<<"${GNOKEY_ARGS:-}"
+RETRY_SECS="${RETRY_SECS:-10}"
+ATTEMPTS="${ATTEMPTS:-6}"
+READY_POLLS="${READY_POLLS:-30}"
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 command -v gnokey >/dev/null || { echo "gnokey not found in PATH" >&2; exit 1; }
@@ -53,7 +65,7 @@ realm_ready() {
 
 addpkg() { # <dir> <pkgpath>
   local dir="$1" path="$2" out
-  for attempt in 1 2 3 4 5 6; do
+  for attempt in $(seq 1 "$ATTEMPTS"); do
     echo "→ addpkg $path (attempt $attempt)"
     if out="$(gnokey maketx addpkg "${EXTRA[@]}" \
       -pkgdir "$dir" -pkgpath "$path" \
@@ -69,19 +81,19 @@ addpkg() { # <dir> <pkgpath>
     fi
     echo "$out" | tail -4 | sed 's/^/    /'
     # Most often an import that the chain has not enabled yet.
-    sleep 10
+    sleep "$RETRY_SECS"
   done
-  echo "giving up on $path; check https://gpas.latest.testnets.gno.land for its status" >&2
+  echo "giving up on $path; check its GPAS status (testnet: gpas.latest.testnets.gno.land, mainnet: gpas.gno.land)" >&2
   exit 1
 }
 
 wait_ready() { # <realm path>
   printf "  waiting for %s to be enabled" "$1"
-  for _ in $(seq 1 30); do
+  for _ in $(seq 1 "$READY_POLLS"); do
     if realm_ready "$1"; then echo " ok"; return 0; fi
-    printf "."; sleep 4
+    printf "."; sleep "$RETRY_SECS"
   done
-  echo; echo "$1 did not become callable; check https://gpas.latest.testnets.gno.land" >&2
+  echo; echo "$1 did not become callable; check its GPAS status" >&2
   exit 1
 }
 
